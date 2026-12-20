@@ -8,6 +8,10 @@ you already have.
 
 What it is for and why: [docs/plans/PLAN.md](docs/plans/PLAN.md). How the code is organised: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+A one-minute tour:
+
+https://github.com/user-attachments/assets/d4df05fa-ed21-4b66-90ed-49873a258f30
+
 ## Status: early, use it internally
 
 This is a first version. Please know what has and has not been done before you rely on it:
