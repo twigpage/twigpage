@@ -21,7 +21,7 @@ pnpm vitest run      # all tests; --project server | packages | web for one part
 pnpm check:licences
 pnpm check:neutrality
 node tools/check-config-docs.mjs
-pnpm test:e2e        # browser tests, needs the built app
+pnpm test:e2e        # browser tests, needs the built app and poppler-utils (pdftotext, pdftoppm) for the print tests
 ```
 
 The same checks run in CI (`.github/workflows/ci.yml`, and `.gitlab-ci.yml` for a copy on GitLab). A change is finished

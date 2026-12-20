@@ -54,8 +54,11 @@ jobs:
       - run: docker compose -f deploy/dev.compose.yaml up -d
       - run: node tools/wait-for.mjs 127.0.0.1:5440 127.0.0.1:5441 127.0.0.1:5442
       # The tests look for the browser at /usr/bin/chromium: give them the one that fits the Playwright version.
+      # The print tests read the PDF with pdftotext and pdftoppm.
       - name: Browser
         run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends poppler-utils
           pnpm exec playwright install --with-deps chromium
           sudo ln -sf "$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" /usr/bin/chromium
       - run: pnpm vitest run
@@ -70,8 +73,7 @@ jobs:
         with:
           name: test-results
           path: |
-            test-results/
-            playwright-report/
+            tests/e2e/test-results/
           retention-days: 7
 
   # Pull requests prove that the image builds. The main branch publishes `edge`, a tag `v1.2.3` publishes `1.2.3` and

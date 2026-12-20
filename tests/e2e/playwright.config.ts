@@ -24,7 +24,8 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000 * patience,
   expect: { timeout: 10_000 * patience },
-  reporter: [['list']],
+  // On GitHub each failure is also shown on the page of the run.
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
   use: {
     ...devices['Desktop Chrome'],
     viewport: { width: 1440, height: 900 },
