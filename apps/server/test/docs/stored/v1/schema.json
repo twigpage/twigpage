@@ -1,0 +1,581 @@
+{
+  "nodes": {
+    "audio": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "caption": "",
+        "name": "",
+        "url": ""
+      }
+    },
+    "blockContainer": {
+      "content": "blockContent blockGroup?",
+      "marks": "",
+      "group": "blockGroupChild bnBlock",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "id": null
+      }
+    },
+    "blockGroup": {
+      "content": "blockGroupChild+",
+      "marks": "",
+      "group": "childContainer",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "bookmark": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "description": "",
+        "title": "",
+        "url": ""
+      }
+    },
+    "bulletListItem": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "callout": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "gray",
+        "icon": "💡",
+        "textColor": "default"
+      }
+    },
+    "checkListItem": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "checked": false,
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "childPages": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "codeBlock": {
+      "content": "text*",
+      "marks": "annotation",
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "language": "text"
+      }
+    },
+    "column": {
+      "content": "blockContainer+",
+      "marks": "",
+      "group": "bnBlock childContainer",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "id": null,
+        "width": 1
+      }
+    },
+    "columnList": {
+      "content": "column{2,}",
+      "marks": "",
+      "group": "bnBlock childContainer blockGroupChild",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "id": null
+      }
+    },
+    "databaseView": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "databaseId": "",
+        "viewId": ""
+      }
+    },
+    "dateMention": {
+      "content": "",
+      "marks": null,
+      "group": "inline",
+      "inline": true,
+      "atom": true,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "date": "",
+        "end": ""
+      }
+    },
+    "divider": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "doc": {
+      "content": "blockGroup",
+      "marks": "",
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "file": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "caption": "",
+        "name": "",
+        "url": ""
+      }
+    },
+    "hardBreak": {
+      "content": null,
+      "marks": null,
+      "group": "inline",
+      "inline": true,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "heading": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "isToggleable": false,
+        "level": 1,
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "image": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "caption": "",
+        "name": "",
+        "previewWidth": null,
+        "textAlignment": "left",
+        "url": ""
+      }
+    },
+    "inlineMath": {
+      "content": "",
+      "marks": null,
+      "group": "inline",
+      "inline": true,
+      "atom": true,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "source": ""
+      }
+    },
+    "math": {
+      "content": "text*",
+      "marks": "annotation",
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "mermaid": {
+      "content": "text*",
+      "marks": "annotation",
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "numberedListItem": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "start": null,
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "pageMention": {
+      "content": "",
+      "marks": null,
+      "group": "inline",
+      "inline": true,
+      "atom": true,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "blockId": "",
+        "pageId": ""
+      }
+    },
+    "paragraph": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "quote": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "textColor": "default"
+      }
+    },
+    "table": {
+      "content": "tableRow+",
+      "marks": "",
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "textColor": "default"
+      }
+    },
+    "tableCell": {
+      "content": "tableContent+",
+      "marks": "",
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "colspan": 1,
+        "colwidth": null,
+        "rowspan": 1,
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "tableHeader": {
+      "content": "tableContent+",
+      "marks": "",
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "colspan": 1,
+        "colwidth": null,
+        "rowspan": 1,
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "tableOfContents": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "tableParagraph": {
+      "content": "inline*",
+      "marks": null,
+      "group": "tableContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "tableRow": {
+      "content": "(tableCell | tableHeader)*",
+      "marks": "",
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "text": {
+      "content": null,
+      "marks": null,
+      "group": "inline",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "toggleListItem": {
+      "content": "inline*",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "textAlignment": "left",
+        "textColor": "default"
+      }
+    },
+    "unknown": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "data": "",
+        "kind": "",
+        "source": "",
+        "text": ""
+      }
+    },
+    "userMention": {
+      "content": "",
+      "marks": null,
+      "group": "inline",
+      "inline": true,
+      "atom": true,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "userId": ""
+      }
+    },
+    "video": {
+      "content": "",
+      "marks": null,
+      "group": "blockContent",
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "backgroundColor": "default",
+        "caption": "",
+        "name": "",
+        "previewWidth": null,
+        "textAlignment": "left",
+        "url": ""
+      }
+    }
+  },
+  "marks": {
+    "backgroundColor": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "stringValue": null
+      }
+    },
+    "bold": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "code": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": "bold italic underline strike code textColor backgroundColor link",
+      "inclusive": null,
+      "attrs": {}
+    },
+    "comment": {
+      "content": null,
+      "marks": null,
+      "group": "annotation",
+      "inline": false,
+      "atom": false,
+      "excludes": "",
+      "inclusive": false,
+      "attrs": {
+        "orphan": false,
+        "threadId": ""
+      }
+    },
+    "italic": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "link": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": false,
+      "attrs": {
+        "href": null
+      }
+    },
+    "strike": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    },
+    "textColor": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {
+        "stringValue": null
+      }
+    },
+    "underline": {
+      "content": null,
+      "marks": null,
+      "group": null,
+      "inline": false,
+      "atom": false,
+      "excludes": null,
+      "inclusive": null,
+      "attrs": {}
+    }
+  }
+}

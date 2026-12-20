@@ -1,0 +1,261 @@
+/* Version history panel and the marks of a comparison in the editor. */
+
+.tp-editor-panel.tp-versions-panel {
+  /* Above floating parts of the document column (comment margin, menus) that may reach into the panel. */
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.tp-versions-header {
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}
+
+.tp-versions-top {
+  padding: 10px 16px 6px;
+}
+
+.tp-versions-notice {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.tp-versions-notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.tp-versions-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tp-version-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: var(--mantine-radius-md);
+}
+
+.tp-version-row:hover {
+  background: var(--tp-hover, var(--mantine-color-default-hover));
+}
+
+.tp-version-row[data-selected] {
+  background: var(--mantine-primary-color-light);
+}
+
+.tp-version-row[data-selected]::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--mantine-primary-color-filled);
+}
+
+.tp-version-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 6px 8px 12px;
+  border-radius: var(--mantine-radius-md);
+}
+
+.tp-version-row-main:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.tp-version-title {
+  min-width: 0;
+}
+
+.tp-version-subtitle {
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-version-agent {
+  margin-inline-start: 3px;
+  vertical-align: -2px;
+}
+
+.tp-version-menu {
+  flex: none;
+  margin-inline-end: 4px;
+  opacity: 0;
+}
+
+.tp-version-menu:focus-visible,
+.tp-version-menu[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.tp-version-row:hover .tp-version-menu,
+.tp-version-row[data-selected] .tp-version-menu {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tp-version-menu {
+    opacity: 1;
+  }
+}
+
+.tp-versions-selected {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--tp-border, var(--mantine-color-default-border));
+  background: var(--mantine-color-body);
+}
+
+/* Colours of a comparison. Same hues in light and dark mode, with enough contrast against both backgrounds. */
+.tp-editor,
+.tp-versions-panel {
+  --tp-diff-added: rgba(47, 158, 68, 0.16);
+  --tp-diff-added-line: #2f9e44;
+  --tp-diff-changed: rgba(240, 140, 0, 0.09);
+  --tp-diff-changed-line: #e67700;
+  --tp-diff-removed: rgba(224, 49, 49, 0.12);
+  --tp-diff-removed-line: #e03131;
+  --tp-diff-moved: rgba(25, 113, 194, 0.12);
+  --tp-diff-moved-line: #1c7ed6;
+}
+
+[data-mantine-color-scheme="dark"] .tp-editor,
+[data-mantine-color-scheme="dark"] .tp-versions-panel {
+  --tp-diff-added: rgba(81, 207, 102, 0.16);
+  --tp-diff-added-line: #51cf66;
+  --tp-diff-changed: rgba(252, 196, 25, 0.08);
+  --tp-diff-changed-line: #fcc419;
+  --tp-diff-removed: rgba(255, 107, 107, 0.15);
+  --tp-diff-removed-line: #ff6b6b;
+  --tp-diff-moved: rgba(77, 171, 247, 0.14);
+  --tp-diff-moved-line: #4dabf7;
+}
+
+/* A bar at the start of every changed block, also where the colour of the block itself would be too subtle. */
+.tp-diff-block > .bn-block > .bn-block-content {
+  border-radius: 4px;
+  box-shadow: inset 3px 0 0 var(--tp-diff-line);
+  padding-inline-start: 8px;
+}
+
+.tp-diff-added {
+  --tp-diff-line: var(--tp-diff-added-line);
+}
+
+.tp-diff-added > .bn-block > .bn-block-content {
+  background: var(--tp-diff-added);
+}
+
+.tp-diff-changed {
+  --tp-diff-line: var(--tp-diff-changed-line);
+}
+
+.tp-diff-changed > .bn-block > .bn-block-content {
+  background: var(--tp-diff-changed);
+}
+
+.tp-diff-moved {
+  --tp-diff-line: var(--tp-diff-moved-line);
+}
+
+.tp-diff-moved > .bn-block > .bn-block-content {
+  background: var(--tp-diff-moved);
+}
+
+.tp-diff-added-text {
+  background: var(--tp-diff-added);
+  box-shadow: inset 0 -2px 0 var(--tp-diff-added-line);
+  border-radius: 2px;
+}
+
+.tp-diff-removed-text {
+  background: var(--tp-diff-removed);
+  color: var(--mantine-color-dimmed);
+  text-decoration: line-through;
+  text-decoration-color: var(--tp-diff-removed-line);
+  border-radius: 2px;
+}
+
+.tp-diff-removed-block {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 2px 0;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border-inline-start: 3px solid var(--tp-diff-removed-line);
+  background: var(--tp-diff-removed);
+  color: var(--mantine-color-dimmed);
+  white-space: pre-wrap;
+  user-select: none;
+}
+
+.tp-diff-removed-block del {
+  text-decoration-color: var(--tp-diff-removed-line);
+}
+
+.tp-diff-removed-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--tp-diff-removed-line);
+}
+
+.tp-diff-legend {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--tp-diff-line);
+  background: var(--tp-diff-bg);
+}
+
+.tp-diff-legend[data-count="0"] {
+  opacity: 0.55;
+}
+
+.tp-diff-legend-added {
+  --tp-diff-line: var(--tp-diff-added-line);
+  --tp-diff-bg: var(--tp-diff-added);
+}
+
+.tp-diff-legend-changed {
+  --tp-diff-line: var(--tp-diff-changed-line);
+  --tp-diff-bg: var(--tp-diff-changed);
+}
+
+.tp-diff-legend-removed {
+  --tp-diff-line: var(--tp-diff-removed-line);
+  --tp-diff-bg: var(--tp-diff-removed);
+}
+
+.tp-diff-legend-moved {
+  --tp-diff-line: var(--tp-diff-moved-line);
+  --tp-diff-bg: var(--tp-diff-moved);
+}
+
+/* On phones the panel is a sheet over the lower half, so the version stays visible above it. */
+@media (max-width: 900px) {
+  .tp-editor-panel.tp-versions-panel {
+    inset: auto 0 0 0;
+    height: 60vh;
+    max-height: 60vh;
+    border-top: 1px solid var(--tp-border, var(--mantine-color-default-border));
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+  }
+}

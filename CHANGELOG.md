@@ -1,0 +1,58 @@
+# Changes
+
+What changed for people who run or use Twigpage. Newest first. Steps that an update needs are marked **Update**.
+
+## Unreleased
+
+First version:
+
+- Spaces and a page tree with permissions for people and groups, verified pages, favourites, templates, German and
+  English, light and dark.
+- Page addresses show the title, for example `/p/team-handbook-0193a5b2-…`: in the address bar, in copied links, in
+  mails, in webhooks and in what agents get. Only the id at the end says which page opens. A link with an older title,
+  with another title or with none still leads to the page, and the address bar then shows the title of today. Titles
+  appear in lower case with the letters a to z, digits and dashes (`ä` as `ae`); a page whose title has none of these
+  has the id alone. A link keeps the title the page had when the link was made, and shows it to whoever gets the link.
+- Trash that can be searched; only administrators delete for good. Pages that are restored or imported keep their
+  restrictions: nobody sees more than before.
+- Deleted spaces are hidden from everybody until an administrator restores them as they were, or deletes them for good.
+- Cleans up by itself: files nobody uses (the storage bucket must belong to one installation alone), expired sessions
+  and tokens, old records of webhooks, imports and publishing. Versions, the trash and the audit log are kept.
+- Live editing for several people, with comments, mentions, code, formulas, Mermaid diagrams, files and columns.
+  "Saved" appears when the text is written to the database. The words of two people who write at the same place stay
+  whole, and go where the caret was just put, also when a change of somebody else arrives in that moment. The caret,
+  and the rest of the sentence, stay in the line when somebody else or an agent changes its type, nests, unnests or
+  moves it, and go along with the text when somebody splits the line or joins it with another one. Words typed into a
+  block that somebody moves go with it; if it was removed, they are kept in a version and their author can copy them.
+  Two people who move one block, change its type, nest below it or remove columns at the same moment lose no text and
+  no image, and the line is there once, with the words of both, unless both wrote in it and changed it while they were
+  offline. An image that is selected stays selected, and no other one instead, when somebody else moves or changes it.
+  A tab opened before an update no longer deletes blocks or text whose type or formatting it does not know. A change
+  that nests blocks deeper than a page allows is refused with a notice, so no change can make a page impossible to
+  open.
+- Version history with named versions, comparison and restore.
+- What somebody types is not lost without notice: text that could not be saved is offered for copying, also after a
+  lost connection, a restored version or a change of somebody else. Lists such as permissions are never overwritten
+  with an old state. The small window of a comment, a formula in a line or a cell that somebody writes in stays in
+  view when others push its place out of the window; a click beside a formula keeps what was typed, Escape gives it up.
+- Databases with table, board, list, gallery, calendar and timeline; relations, rollups, sub-items, templates, CSV.
+- Full-text search in German and English; exact hits come before similar titles. A question whose words are not all
+  on any page finds the pages with the words that say most, marked "Not all words found" with the missing words. Links
+  to pages show in snippets as "↗" and the title, if the reader may see that page; a code is marked only where it is
+  whole.
+- Printing and saving as PDF from the browser, for single pages.
+- The audit log names for every entry the IP address the request came from and the time to the second. Behind a
+  reverse proxy set `TRUST_PROXY`, or every entry names the proxy. What the server does by itself has no address. The
+  addresses are kept as long as the entries (see [docs/operation.md](docs/operation.md)).
+- Sign-in through OpenID Connect; groups from the provider.
+- HTTP API, MCP server for agents, service accounts, webhooks. Agents can read only the headings of a long page with the
+  size of each section, then only the section they need. They can add at the end of a heading's section, also named by
+  its text, add and remove table rows, and move nested blocks to the top level; their answers name links that lead
+  nowhere and edits that changed nothing, and show blocks as stored, also when people typed into them at that moment. A
+  refused cell change says what the cell holds. A call that changes nothing because its input is not enough is an error.
+- Publishing as a static site into a folder or through SFTP, updated on every change; link-only pages stay out of
+  navigation and search.
+- Optional traces and metrics for an OpenTelemetry collector.
+- Import from another wiki product.
+- Licence: GNU Affero General Public License, version 3. The sign-in page and the settings link the source code
+  (`SOURCE_URL`) and the licences of the packages in the build; the image carries both files in `/app`.

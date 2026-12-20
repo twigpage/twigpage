@@ -1,0 +1,129 @@
+# Example for a real installation: the app, PostgreSQL and S3-compatible storage (RustFS).
+#
+#   1. cp .env.example .env        and fill it in
+#   2. ./generate-secrets.sh       creates ./secrets (random keys, never printed)
+#   3. put the client secret of your sign-in provider into ./secrets/oidc_client_secret
+#   4. docker compose up -d
+#
+# Only the app is reachable from outside, on one port, and should sit behind a reverse proxy with HTTPS.
+# PostgreSQL and storage live in a network without outside access that only the app joins. The app reaches them under the
+# names twigpage-postgres and twigpage-storage, not as "postgres": the app is in a second network as well, and while its
+# own database restarts, such a common name could lead to the database of another stack on the same host.
+name: ${COMPOSE_PROJECT_NAME:-twigpage}
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  app:
+    <<: *hardening
+    image: ${TWIGPAGE_IMAGE:-twigpage:latest}
+    depends_on:
+      postgres: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      INSTANCE_NAME: ${INSTANCE_NAME:-Twigpage}
+      DEFAULT_LOCALE: ${DEFAULT_LOCALE:-en}
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID in .env}
+      OIDC_LABEL: ${OIDC_LABEL:-Sign in}
+      OIDC_TRUST_EMAIL: ${OIDC_TRUST_EMAIL:-false}
+      OIDC_CLAIM_GROUPS: ${OIDC_CLAIM_GROUPS:-groups}
+      ADMIN_USERS: ${ADMIN_USERS:-}
+      ADMIN_GROUPS: ${ADMIN_GROUPS:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      S3_ENDPOINT: http://twigpage-storage:9000
+      S3_BUCKET: twigpage
+      S3_FORCE_PATH_STYLE: "true"
+      DATABASE_URL_FILE: /run/secrets/database_url
+      MASTER_KEY_FILE: /run/secrets/master_key
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+      S3_ACCESS_KEY_FILE: /run/secrets/s3_access_key
+      S3_SECRET_KEY_FILE: /run/secrets/s3_secret_key
+    secrets: [database_url, master_key, oidc_client_secret, s3_access_key, s3_secret_key]
+    read_only: true
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    volumes: ["publish-cache:/cache"]
+    ports:
+      - "${TWIGPAGE_BIND:-127.0.0.1}:${TWIGPAGE_PORT:-3000}:3000"
+    networks: [outer, internal]
+    mem_limit: ${APP_MEMORY:-2g}
+    stop_grace_period: 30s
+
+  postgres:
+    <<: *hardening
+    image: postgres:18
+    environment:
+      POSTGRES_USER: twigpage
+      POSTGRES_DB: twigpage
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    # PostgreSQL 18 images keep the data in a folder below the volume's mount point.
+    volumes: ["postgres-data:/var/lib/postgresql"]
+    healthcheck:
+      # Over TCP: while the first start creates the database, a temporary server answers on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U twigpage -d twigpage"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # The first start creates the database, which takes more than a minute on a busy disk. Failures count only after
+      # this time; the first success ends it, so a generous value delays nothing.
+      start_period: 120s
+    networks:
+      internal: { aliases: [twigpage-postgres] }
+    mem_limit: ${POSTGRES_MEMORY:-1g}
+    shm_size: 256m
+    stop_grace_period: 60s
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+
+  storage:
+    <<: *hardening
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY_FILE: /run/secrets/s3_access_key
+      RUSTFS_SECRET_KEY_FILE: /run/secrets/s3_secret_key
+      RUSTFS_VOLUMES: /data
+    secrets: [s3_access_key, s3_secret_key]
+    volumes: ["storage-data:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+    networks:
+      internal: { aliases: [twigpage-storage] }
+    mem_limit: ${STORAGE_MEMORY:-1g}
+
+networks:
+  # Has a way out and a published port. Only the app joins.
+  outer: {}
+  # No way out. PostgreSQL and storage are reachable from the app and from nothing else.
+  internal:
+    internal: true
+
+volumes:
+  postgres-data: {}
+  storage-data: {}
+  # Copies of published files. Needs no backup and can be deleted.
+  publish-cache: {}
+
+# Files made by generate-secrets.sh. Folder mode 0700 keeps other people on the host out; the files themselves are
+# readable inside the containers, whatever user they run as.
+secrets:
+  database_url: { file: ./secrets/database_url }
+  master_key: { file: ./secrets/master_key }
+  oidc_client_secret: { file: ./secrets/oidc_client_secret }
+  postgres_password: { file: ./secrets/postgres_password }
+  s3_access_key: { file: ./secrets/s3_access_key }
+  s3_secret_key: { file: ./secrets/s3_secret_key }

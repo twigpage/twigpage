@@ -1,0 +1,93 @@
+.tp-file-block {
+  width: 100%;
+  min-width: 0;
+}
+
+.tp-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default-hover);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.tp-upload .mantine-Progress-root {
+  flex: 1 1 100%;
+}
+
+.tp-upload-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tp-upload-failed {
+  border-color: var(--mantine-color-red-light-color);
+  background: var(--mantine-color-red-light);
+  color: var(--mantine-color-text);
+}
+
+.tp-upload-failed > svg {
+  color: var(--mantine-color-red-light-color);
+}
+
+.tp-image {
+  position: relative;
+  width: 100%;
+}
+
+.tp-image-fullscreen-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.tp-image:hover .tp-image-fullscreen-button,
+.tp-image-fullscreen-button:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tp-image-fullscreen-button {
+    opacity: 1;
+  }
+}
+
+.tp-image-viewer-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100dvh - 70px);
+}
+
+.tp-image-viewer {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.tp-pdf {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.tp-pdf object {
+  display: block;
+  width: 100%;
+  height: min(70vh, 720px);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.tp-pdf-fallback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+}

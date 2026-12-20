@@ -1,0 +1,91 @@
+.tp-code {
+  width: 100%;
+  min-width: 0;
+  border-radius: 8px;
+  background: var(--mantine-color-gray-0);
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}
+
+[data-mantine-color-scheme="dark"] .tp-code,
+.bn-container[data-color-scheme="dark"] .tp-code {
+  background: var(--mantine-color-dark-8);
+}
+
+.tp-code-bar {
+  padding: 4px 6px 0 8px;
+  min-height: 30px;
+}
+
+.tp-code-spacer {
+  flex: 1;
+}
+
+.tp-code-bar .mantine-ActionIcon-root {
+  opacity: 0.55;
+}
+
+.tp-code:hover .tp-code-bar .mantine-ActionIcon-root,
+.tp-code-bar .mantine-ActionIcon-root:focus-visible,
+.tp-code-bar .mantine-ActionIcon-root[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.tp-code-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.tp-code-language:not(:disabled):hover {
+  background: var(--tp-hover, rgba(0, 0, 0, 0.06));
+}
+
+.tp-code-language:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+}
+
+.tp-code .tp-code-pre {
+  margin: 0;
+  padding: 6px 14px 12px;
+  overflow-x: auto;
+  background: transparent;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.tp-code .tp-code-pre code {
+  white-space: pre;
+  display: block;
+  min-width: fit-content;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+}
+
+.tp-code[data-wrap="true"] .tp-code-pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* Shiki writes both themes as variables; the colour scheme of the editor picks one. */
+.bn-container[data-color-scheme="light"] .tp-code span[style*="--shiki-light"] {
+  color: var(--shiki-light);
+}
+
+.bn-container[data-color-scheme="dark"] .tp-code span[style*="--shiki-dark"] {
+  color: var(--shiki-dark);
+}
+
+/* BlockNote paints its own dark box around code blocks; ours draws the frame itself and follows the colour scheme. */
+.bn-container .bn-block-content[data-content-type="codeBlock"] {
+  background-color: transparent;
+  color: inherit;
+  padding: 0;
+}

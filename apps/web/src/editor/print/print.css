@@ -1,0 +1,187 @@
+/*
+ * The blocks of a page on paper. The frame around them (navigation, title, properties) is in `src/print/print.css`,
+ * the light colours in `src/print/colours.ts`.
+ */
+
+/* While the page is prepared, database views show all their rows and columns, because only what is shown is drawn. */
+[data-tp-printing] .tp-database-view .tp-table-scroll.tp-table-scroll {
+  width: max-content;
+  min-width: 100%;
+}
+[data-tp-printing] .tp-database-view .tp-table-wrap .tp-table-scroll,
+[data-tp-printing] .tp-database-view .tp-list-scroll.tp-list-scroll {
+  /* Some 500 rows: a page is not the place to print a whole database, and drawing all of it would take minutes. */
+  max-height: 18000px;
+}
+
+@media print {
+  .tp-editor-layout,
+  .tp-editor-main,
+  .tp-editor .bn-block-outer,
+  .tp-editor .bn-block,
+  .tp-editor .bn-block-group {
+    /* Flexible boxes keep less of what is said below about where a sheet may end. */
+    display: block;
+  }
+
+  .tp-editor .bn-editor {
+    padding-inline: 0;
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Controls, marks and everything that belongs to working on the page. */
+  .tp-editor-header,
+  .tp-editor-notice,
+  .tp-editor-panel,
+  .tp-comments-layer,
+  .tp-comment-draft-highlight,
+  .tp-find-bar,
+  .tp-upload,
+  .tp-code-bar,
+  .tp-mermaid-actions,
+  .tp-image-fullscreen-button,
+  .tp-bookmark-edit,
+  .tp-bookmark-form,
+  .tp-database-picker,
+  .tp-column-resize,
+  .tp-inline-math > :first-child,
+  .tp-pdf,
+  .tp-editor .bn-side-menu,
+  .tp-editor .bn-formatting-toolbar,
+  .tp-editor .bn-collaboration-cursor__base,
+  .tp-editor .bn-trailing-block,
+  .tp-editor .bn-toggle-add-block-button,
+  .tp-editor .bn-add-file-button,
+  .tp-editor .bn-resize-handle,
+  .tp-editor .bn-source-block-popup,
+  .tp-editor .table-widgets-container,
+  .tp-editor .bn-editor .ProseMirror-selectednode::after {
+    /* biome-ignore lint/complexity/noImportantStyles: has to win over the rules of the components */
+    display: none !important;
+  }
+
+  .tp-editor .bn-thread-mark,
+  .tp-editor [data-show-selection],
+  .tp-find-match {
+    /* biome-ignore lint/complexity/noImportantStyles: the rules for open threads are made while running */
+    background: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: as above */
+    border: 0 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: otherwise the colour would fade out while the page is printed */
+    transition: none !important;
+    color: inherit;
+  }
+
+  /* "Enter text or type '/'" in empty blocks. */
+  .tp-editor .bn-editor .bn-block-content::after,
+  .tp-editor .bn-editor .bn-inline-content::after {
+    /* biome-ignore lint/complexity/noImportantStyles: the selectors of the placeholders are made while running */
+    content: none !important;
+  }
+
+  /* Where a sheet may end. The browser hands the rule of the heading on to the boxes around it. */
+  .tp-editor .bn-block-content[data-content-type="heading"] {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+  .tp-editor
+    .bn-block-content:not(
+      [data-content-type="paragraph"],
+      [data-content-type="quote"],
+      [data-content-type="databaseView"],
+      [data-content-type="tableOfContents"],
+      [data-content-type="childPages"],
+      [data-content-type="bulletListItem"],
+      [data-content-type="numberedListItem"],
+      [data-content-type="checkListItem"],
+      [data-content-type="toggleListItem"]
+    ),
+  .tp-editor tr,
+  .tp-toc li {
+    break-inside: avoid;
+  }
+
+  /* Toggles are open. */
+  .tp-editor .bn-toggle-frame.bn-toggle-frame > .bn-toggle-slot > .bn-block-group {
+    /* biome-ignore lint/complexity/noImportantStyles: BlockNote's rule for closed toggles is more specific */
+    display: block !important;
+  }
+  .tp-editor .bn-toggle-button {
+    transform: rotate(90deg);
+  }
+
+  /* Nothing can be scrolled: long lines of code wrap, and wide tables become as narrow as the sheet. */
+  .tp-code.tp-code .tp-code-pre {
+    padding-top: 10px;
+    overflow: visible;
+  }
+  .tp-code.tp-code .tp-code-pre code {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .tp-editor .bn-editor [data-content-type="table"] .tableWrapper {
+    overflow: visible;
+    padding: 2px 0;
+  }
+  .tp-editor .bn-editor [data-content-type="table"] table {
+    /* biome-ignore lint/complexity/noImportantStyles: the element itself has the width of all its columns */
+    min-width: 0 !important;
+    max-width: 100%;
+    table-layout: auto;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .tp-editor .bn-editor [data-content-type="table"] :is(td, th) {
+    /* biome-ignore lint/complexity/noImportantStyles: BlockNote says so as well */
+    min-width: 0 !important;
+  }
+  .tp-math-display,
+  .tp-mermaid-svg,
+  .tp-editor .bn-block-content .bn-preview-container {
+    overflow: visible;
+  }
+  .tp-editor .bn-block-content .bn-preview-with-source-popup {
+    display: block;
+    padding: 4px 0;
+  }
+
+  /* A picture never takes more than a sheet. */
+  .tp-editor .bn-editor img,
+  .tp-editor .bn-editor .tp-mermaid-svg svg {
+    max-height: 225mm;
+    object-fit: contain;
+  }
+  /* A diagram that was drawn for the dark app keeps its dark ground. */
+  .tp-mermaid-block[data-theme="dark"] .tp-mermaid-preview {
+    background: #242424;
+  }
+
+  /* Sound and film: the name is all that paper can show. */
+  .tp-editor :is(audio, video) {
+    display: none;
+  }
+  .tp-editor .bn-block-content:is([data-content-type="audio"], [data-content-type="video"])[data-name]::before {
+    content: attr(data-name);
+    flex: none;
+    height: auto;
+    color: var(--mantine-color-dimmed);
+  }
+
+  .tp-toc a,
+  .tp-bookmark-title,
+  .tp-child-page-title {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .tp-database-view {
+    overflow: visible;
+  }
+  /* Set by `prepare.ts` for tables with many columns. */
+  .tp-database-view .tp-table-scroll {
+    zoom: var(--tp-print-zoom, 1);
+  }
+}

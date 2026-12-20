@@ -1,0 +1,16 @@
+.git
+.tmp
+node_modules
+**/node_modules
+**/dist
+coverage
+test-results
+playwright-report
+data
+.env
+.env.*
+deploy
+docs
+tests
+*.log
+*.tsbuildinfo

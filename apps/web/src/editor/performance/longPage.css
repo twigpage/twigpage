@@ -1,0 +1,15 @@
+/* The editor has no class of its own yet. */
+.tp-editor [data-tp-mounting] {
+  display: none;
+}
+
+/*
+ * Blocks far from the window on a long page, see `longPage.ts`. The browser remembers the height of a block it has shown
+ * before; until then one line of text is the estimate. Printing shows everything.
+ */
+@media screen {
+  .tp-editor .bn-editor[data-tp-long] > .bn-block-group > .bn-block-outer:not([data-tp-near]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 34px;
+  }
+}

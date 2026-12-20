@@ -1,0 +1,53 @@
+# Add-on to deploy/compose.yaml for the soak test: a test sign-in provider, a mail viewer, and automatic versions every
+# minute instead of every hour. Save times and memory limits stay as in a real installation, because they are tested.
+# `run.sh` does everything. To keep an installation between runs, start it yourself:
+#
+#   mkdir my-soak && cd my-soak
+#   cp ../deploy/compose.yaml ../deploy/generate-secrets.sh . && ./generate-secrets.sh
+#   cp ../tests/soak/stack/env.example .env        and adjust it
+#   (leave secrets/oidc_client_secret empty: the sign-in provider here knows no secret)
+#   docker compose -f compose.yaml -f ../tests/soak/stack/compose.override.yaml --project-directory . up -d --wait
+services:
+  app:
+    environment:
+      OIDC_ALLOW_HTTP: "true"
+      ADMIN_GROUPS: twigpage-admins
+      SMTP_URL: smtp://twigpage-soak-mail:1025
+      MAIL_FROM: Twigpage <twigpage@example.com>
+      MAIL_DELAY_SECONDS: "5"
+      VERSION_IDLE_MINUTES: "0.5"
+      VERSION_INTERVAL_MINUTES: "1"
+      OUTBOUND_ALLOW: ${SOAK_WEBHOOK_HOST:?the host that runs the test, as the app reaches it}
+    depends_on:
+      sign-in: { condition: service_healthy }
+  sign-in:
+    image: node:24-bookworm-slim
+    command: ["node", "/repo/tests/soak/stack/sign-in-provider.ts"]
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL}
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+    # The repository with installed packages.
+    volumes: ["${SOAK_REPOSITORY:?path of the repository}:/repo:ro"]
+    ports: ["${SOAK_SIGN_IN_PORT:-3101}:${SOAK_SIGN_IN_PORT:-3101}"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:'+new URL(process.env.OIDC_ISSUER).port+'/.well-known/openid-configuration').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 5s
+      retries: 20
+    networks:
+      # The app must reach the provider under the same address as the browser.
+      outer: { aliases: ["${SOAK_PUBLIC_HOST:?host name in PUBLIC_URL}"] }
+    restart: unless-stopped
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ["${SOAK_MAIL_PORT:-3102}:8025"]
+    networks:
+      # Not "mail": while the container is down, such a common name could lead to a server outside this stack.
+      outer: { aliases: [twigpage-soak-mail] }
+    restart: unless-stopped

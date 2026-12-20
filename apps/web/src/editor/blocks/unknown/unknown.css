@@ -1,0 +1,25 @@
+.tp-unknown {
+  border-style: dashed;
+  color: var(--mantine-color-dimmed);
+}
+
+.tp-unknown-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tp-unknown-source {
+  font-weight: 400;
+  margin-inline-start: auto;
+}
+
+.tp-unknown-text {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--mantine-color-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

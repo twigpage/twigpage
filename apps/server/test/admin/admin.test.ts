@@ -1,0 +1,294 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { newId } from '../../src/core/ids.ts'
+import { createTestApp, type TestApp, type TestUser } from '../harness.ts'
+
+describe('administration', () => {
+  let app: TestApp
+  let admin: TestUser
+  let person: TestUser
+
+  beforeAll(async () => {
+    app = await createTestApp()
+    admin = await app.user('Avery Admin', { admin: true })
+    person = await app.user('Pat Person')
+  })
+  afterAll(() => app?.close())
+
+  it('is only for administrators, and not through read-only tokens', async () => {
+    expect((await person.request('GET', '/admin/users')).status).toBe(403)
+    const token = await admin.token('read')
+    const reply = await app.http.inject({
+      method: 'GET',
+      url: '/api/v1/admin/users',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(reply.statusCode).toBe(403)
+    expect((await admin.request('GET', '/admin/users')).status).toBe(200)
+  })
+
+  it('lists people with their groups, and finds them by name or email', async () => {
+    const group = await app.group('Listing')
+    await admin.ok('PUT', `/admin/groups/${group}/members/${person.id}`)
+    const all = await admin.ok('GET', '/admin/users')
+    const pat = all.find((u: { id: string }) => u.id === person.id)
+    expect(pat).toMatchObject({
+      name: 'Pat Person',
+      email: 'pat.person@example.com',
+      disabled: false,
+      groupIds: [group],
+    })
+    expect((await admin.ok('GET', '/admin/users?query=pat.person')).map((u: { id: string }) => u.id)).toEqual([
+      person.id,
+    ])
+  })
+
+  it('never removes the last active administrator', async () => {
+    const solo = await createTestApp()
+    try {
+      const only = await solo.user('Only Admin', { admin: true })
+      const other = await solo.user('Other')
+      const refused = await only.request('PATCH', `/admin/users/${only.id}`, { isAdmin: false })
+      expect(refused.status).toBe(409)
+      expect((await only.request('PATCH', `/admin/users/${only.id}`, { disabled: true })).status).toBe(409)
+      await only.ok('PATCH', `/admin/users/${other.id}`, { isAdmin: true })
+      // Two administrators removing each other at the same time: one of them must stay.
+      const second = await solo.user('Second', { admin: true })
+      await only.ok('PATCH', `/admin/users/${other.id}`, { isAdmin: false })
+      const results = await Promise.all([
+        only.request('PATCH', `/admin/users/${second.id}`, { isAdmin: false }),
+        second.request('PATCH', `/admin/users/${only.id}`, { isAdmin: false }),
+      ])
+      // The loser is refused by the check (409) or, if the winner was faster, is no administrator any more (403).
+      const statuses = results.map((r) => r.status).sort()
+      expect(statuses[0]).toBe(200)
+      expect([403, 409]).toContain(statuses[1])
+      const left = await solo.ctx.db
+        .selectFrom('users')
+        .select('id')
+        .where('is_admin', '=', true)
+        .where('disabled_at', 'is', null)
+        .execute()
+      expect(left).toHaveLength(1)
+    } finally {
+      await solo.close()
+    }
+  })
+
+  it('ends sessions and tokens of a disabled account and tells everybody listening', async () => {
+    const target = await app.user('To Disable')
+    const token = await target.token('write')
+    const seen: (string[] | null)[] = []
+    const stop = app.ctx.bus.on('access.changed', (event) => void seen.push(event.data.userIds))
+    const updated = await admin.ok('PATCH', `/admin/users/${target.id}`, { disabled: true })
+    stop()
+    expect(updated.disabled).toBe(true)
+    expect((await target.request('GET', '/me')).status).toBe(401)
+    const withToken = await app.http.inject({
+      method: 'GET',
+      url: '/api/v1/me',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(withToken.statusCode).toBe(401)
+    await app.settle()
+    expect(seen).toContainEqual([target.id])
+    // Enabling again does not bring back old tokens.
+    await admin.ok('PATCH', `/admin/users/${target.id}`, { disabled: false })
+    const again = await app.http.inject({
+      method: 'GET',
+      url: '/api/v1/me',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(again.statusCode).toBe(401)
+    const audit = await admin.ok('GET', `/admin/audit?targetId=${target.id}`)
+    expect(audit.items.map((e: { action: string }) => e.action)).toEqual(['user.enabled', 'user.disabled'])
+  })
+
+  it('ends all sessions of a person', async () => {
+    const target = await app.user('Many Sessions')
+    await admin.ok('DELETE', `/admin/users/${target.id}/sessions`)
+    expect((await target.request('GET', '/me')).status).toBe(401)
+    expect((await admin.request('DELETE', `/admin/users/${newId()}/sessions`)).status).toBe(404)
+  })
+
+  it('creates service accounts with tokens, and manages tokens only for them', async () => {
+    const service = await admin.ok('POST', '/admin/service-accounts', { name: 'Docs bot' })
+    expect(service).toMatchObject({ kind: 'service', ownerId: admin.id, name: 'Docs bot' })
+    const created = await admin.ok('POST', `/admin/users/${service.id}/tokens`, {
+      name: 'CI',
+      scope: 'read',
+      expiresInDays: 30,
+    })
+    expect(created.token).toMatch(/^twp_/)
+    const me = await app.http.inject({
+      method: 'GET',
+      url: '/api/v1/me',
+      headers: { authorization: `Bearer ${created.token}` },
+    })
+    expect(me.json().user).toMatchObject({ id: service.id, kind: 'service' })
+    expect((await admin.ok('GET', `/admin/users/${service.id}/tokens`)).map((t: { id: string }) => t.id)).toEqual([
+      created.id,
+    ])
+    expect((await admin.request('GET', `/admin/users/${person.id}/tokens`)).status).toBe(404)
+    expect(
+      (await admin.request('POST', `/admin/users/${person.id}/tokens`, { name: 'x', scope: 'write', expiresInDays: 1 }))
+        .status,
+    ).toBe(404)
+    await admin.ok('DELETE', `/admin/users/${service.id}/tokens/${created.id}`)
+    const revoked = await app.http.inject({
+      method: 'GET',
+      url: '/api/v1/me',
+      headers: { authorization: `Bearer ${created.token}` },
+    })
+    expect(revoked.statusCode).toBe(401)
+    // Service account names may change; names of people come from the provider.
+    expect((await admin.ok('PATCH', `/admin/users/${service.id}`, { name: 'Docs agent' })).name).toBe('Docs agent')
+    expect((await admin.request('PATCH', `/admin/users/${person.id}`, { name: 'Other' })).status).toBe(400)
+  })
+
+  it('creates tokens only within a session, also for service accounts', async () => {
+    const service = await admin.ok('POST', '/admin/service-accounts', { name: 'Bot' })
+    const token = await admin.token('write')
+    const reply = await app.http.inject({
+      method: 'POST',
+      url: `/api/v1/admin/users/${service.id}/tokens`,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      payload: JSON.stringify({ name: 'x', scope: 'write', expiresInDays: 1 }),
+    })
+    expect(reply.statusCode).toBe(403)
+  })
+
+  it('manages groups and members', async () => {
+    const group = await admin.ok('POST', '/admin/groups', { name: 'Writers', externalId: 'writers' })
+    expect(group).toMatchObject({ name: 'Writers', externalId: 'writers', memberCount: 0 })
+    expect((await admin.request('POST', '/admin/groups', { name: 'Writers' })).status).toBe(409)
+    const seen: (string[] | null)[] = []
+    const stop = app.ctx.bus.on('access.changed', (event) => void seen.push(event.data.userIds))
+    expect((await admin.ok('PUT', `/admin/groups/${group.id}/members/${person.id}`)).memberCount).toBe(1)
+    await app.settle()
+    stop()
+    expect(seen).toContainEqual([person.id])
+    // A membership from the provider becomes manual when an administrator adds the person by hand.
+    const other = await app.user('Provider Member')
+    await app.ctx.db
+      .insertInto('group_members')
+      .values({ group_id: group.id, user_id: other.id, source: 'provider' })
+      .execute()
+    await admin.ok('PUT', `/admin/groups/${group.id}/members/${other.id}`)
+    const members = await admin.ok('GET', `/admin/groups/${group.id}/members`)
+    expect(members.map((m: { user: { id: string }; source: string }) => [m.user.id, m.source]).sort()).toEqual(
+      [
+        [person.id, 'manual'],
+        [other.id, 'manual'],
+      ].sort(),
+    )
+    expect((await admin.ok('DELETE', `/admin/groups/${group.id}/members/${other.id}`)).memberCount).toBe(1)
+    expect((await admin.request('DELETE', `/admin/groups/${group.id}/members/${other.id}`)).status).toBe(404)
+    expect((await admin.ok('PATCH', `/admin/groups/${group.id}`, { externalId: null })).externalId).toBeNull()
+    expect((await admin.ok('GET', '/admin/groups')).some((g: { id: string }) => g.id === group.id)).toBe(true)
+    await admin.ok('DELETE', `/admin/groups/${group.id}`)
+    expect((await admin.request('GET', `/admin/groups/${group.id}/members`)).status).toBe(404)
+  })
+
+  it('refuses to delete a group that is the only one with full access somewhere', async () => {
+    const group = await app.group('Owners')
+    const space = await app.space([
+      { subject: { kind: 'group', id: group }, role: 'full' },
+      { subject: { kind: 'everyone' }, role: 'view' },
+    ])
+    const refused = await admin.request('DELETE', `/admin/groups/${group}`)
+    expect(refused.status).toBe(409)
+    expect(refused.body.error.message).toContain('only one with full access to 1 space')
+    expect(refused.body.error.details.targets).toEqual([{ kind: 'space', id: space, spaceName: 'Space' }])
+    // With somebody else holding full access, the group and its grants go.
+    await app.ctx.db
+      .insertInto('grants')
+      .values({ target_id: space, subject_kind: 'user', subject_id: person.id, role: 'full' })
+      .execute()
+    await admin.ok('DELETE', `/admin/groups/${group}`)
+    const grants = await app.ctx.db.selectFrom('grants').select('subject_id').where('target_id', '=', space).execute()
+    expect(grants.map((g) => g.subject_id).sort()).toEqual([null, person.id].sort())
+  })
+
+  it('lets an administrator take full access to a space, recorded in the audit log', async () => {
+    const space = await app.space({ [person.id]: 'full' }, 'Private')
+    await admin.ok('POST', '/admin/access', { targetId: space })
+    const grants = await app.ctx.db
+      .selectFrom('grants')
+      .select(['subject_id', 'role'])
+      .where('target_id', '=', space)
+      .execute()
+    expect(grants.map((g) => `${g.subject_id}:${g.role}`).sort()).toEqual(
+      [`${admin.id}:full`, `${person.id}:full`].sort(),
+    )
+    const audit = await admin.ok('GET', `/admin/audit?action=admin.access_granted&targetId=${space}`)
+    expect(audit.items).toHaveLength(1)
+    expect(audit.items[0]).toMatchObject({ actor: { id: admin.id }, targetKind: 'space' })
+    expect((await person.request('POST', '/admin/access', { targetId: space })).status).toBe(403)
+    expect((await admin.request('POST', '/admin/access', { targetId: newId() })).status).toBe(404)
+  })
+
+  it('gives access to a single inheriting page by copying its inherited grants', async () => {
+    const space = await app.space({ [person.id]: 'edit' })
+    const { db } = app.ctx
+    const parent = newId()
+    const child = newId()
+    for (const [id, parentId] of [
+      [parent, null],
+      [child, parent],
+    ] as const)
+      await db
+        .insertInto('pages')
+        .values({ id, space_id: space, parent_id: parentId, position: 'a0', title: 'Page', access_root: space })
+        .execute()
+    await admin.ok('POST', '/admin/access', { targetId: parent })
+    const rows = await db
+      .selectFrom('pages')
+      .select(['id', 'restricted', 'access_root'])
+      .where('space_id', '=', space)
+      .execute()
+    expect(rows.find((r) => r.id === parent)).toMatchObject({ restricted: true, access_root: parent })
+    expect(rows.find((r) => r.id === child)).toMatchObject({ restricted: false, access_root: parent })
+    const grants = await db
+      .selectFrom('grants')
+      .select(['subject_id', 'role'])
+      .where('target_id', '=', parent)
+      .execute()
+    expect(grants.map((g) => `${g.subject_id}:${g.role}`).sort()).toEqual(
+      [`${admin.id}:full`, `${person.id}:edit`].sort(),
+    )
+    // The space itself is unchanged.
+    const spaceGrants = await db.selectFrom('grants').select('subject_id').where('target_id', '=', space).execute()
+    expect(spaceGrants.map((g) => g.subject_id)).toEqual([person.id])
+  })
+
+  it('names the targets in the audit log, also after they are gone, but never pages', async () => {
+    const group = await admin.ok('POST', '/admin/groups', { name: 'Audit names' })
+    await admin.ok('PATCH', `/admin/groups/${group.id}`, { name: 'Audit names, changed' })
+    const names = async () =>
+      (await admin.ok('GET', `/admin/audit?targetId=${group.id}`)).items.map(
+        (e: { action: string; targetName: string | null }) => [e.action, e.targetName],
+      )
+    expect(await names()).toEqual([
+      ['group.updated', 'Audit names, changed'],
+      ['group.created', 'Audit names, changed'],
+    ])
+    await admin.ok('DELETE', `/admin/groups/${group.id}`)
+    expect((await names())[0]).toEqual(['group.deleted', 'Audit names, changed'])
+    const pages = (await admin.ok('GET', '/admin/audit?limit=200')).items.filter(
+      (e: { targetKind: string | null }) => e.targetKind === 'page',
+    )
+    expect(pages.length).toBeGreaterThan(0)
+    for (const entry of pages) expect(entry.targetName).toBeNull()
+  })
+
+  it('pages through the audit log with filters', async () => {
+    const actorFilter = await admin.ok('GET', `/admin/audit?actorId=${admin.id}&limit=2`)
+    expect(actorFilter.items).toHaveLength(2)
+    expect(actorFilter.nextCursor).not.toBeNull()
+    const next = await admin.ok('GET', `/admin/audit?actorId=${admin.id}&limit=2&cursor=${actorFilter.nextCursor}`)
+    const ids = [...actorFilter.items, ...next.items].map((e: { id: string }) => e.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toEqual([...ids].sort().reverse())
+    expect((await admin.request('GET', '/admin/audit?cursor=nonsense')).status).toBe(400)
+  })
+})

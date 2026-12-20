@@ -1,0 +1,30 @@
+# Services for development and tests. Test data and throwaway passwords only.
+name: twigpage-dev
+services:
+  postgres:
+    image: postgres:18
+    command: postgres -c max_connections=400 -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c shared_buffers=256MB
+    environment:
+      POSTGRES_PASSWORD: twigpage-dev
+      POSTGRES_USER: twigpage
+      POSTGRES_DB: twigpage
+    ports: ["${TWIGPAGE_DEV_BIND:-127.0.0.1}:5440:5432"]
+    tmpfs: ["/var/lib/postgresql:size=4g"]
+    mem_limit: 2g
+  storage:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: twigpage-dev
+      RUSTFS_SECRET_KEY: twigpage-dev-secret
+      RUSTFS_VOLUMES: /data
+    volumes: ["storage:/data"]
+    ports: ["${TWIGPAGE_DEV_BIND:-127.0.0.1}:5441:9000"]
+    mem_limit: 1g
+  mail:
+    image: axllent/mailpit:latest
+    ports:
+      - "${TWIGPAGE_DEV_BIND:-127.0.0.1}:5442:8025"
+      - "${TWIGPAGE_DEV_BIND:-127.0.0.1}:5443:1025"
+    mem_limit: 256m
+volumes:
+  storage:

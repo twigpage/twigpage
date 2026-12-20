@@ -1,0 +1,17 @@
+{
+  "name": "@twigpage/importers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing/*": "./test/*/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@twigpage/schema": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

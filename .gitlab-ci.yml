@@ -1,0 +1,293 @@
+# Pipeline of Twigpage. All images and tool versions are pinned.
+#
+# Operator terms for the neutrality check are NOT in this repository. Set the CI/CD variable NEUTRALITY_TERMS
+# (masked is not possible for several lines: use a protected, hidden variable; one regular expression per line).
+# Variables for the image job are the GitLab built-ins (CI_REGISTRY, CI_REGISTRY_IMAGE, ...).
+
+stages: [check, test, e2e, build, long]
+
+variables:
+  NODE_IMAGE: node:24-bookworm-slim
+  # Node with the browsers of @playwright/test. The version must match pnpm-lock.yaml.
+  BROWSER_IMAGE: mcr.microsoft.com/playwright:v1.66.0-noble
+  PNPM_VERSION: "12.29.0"
+  PNPM_STORE: $CI_PROJECT_DIR/.pnpm-store
+  # The tests reach every service on this host; see `.services`.
+  TWIGPAGE_DEV_HOST: "127.0.0.1"
+  TEST_WORKERS: "2"
+  CI: "1"
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+default:
+  interruptible: true
+
+.node:
+  image: $NODE_IMAGE
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+  before_script:
+    - npm install -g pnpm@$PNPM_VERSION
+    - pnpm config set store-dir "$PNPM_STORE"
+    - pnpm install --frozen-lockfile
+
+# The services listen on their usual ports under their own host names. The tests expect one host and fixed ports
+# (5440 PostgreSQL, 5441 storage, 5442 mail web, 5443 SMTP): tools/ci-forward.mjs bridges the two.
+.services:
+  services:
+    - name: postgres:18
+      alias: postgres
+      command:
+        [
+          "postgres",
+          "-c",
+          "max_connections=400",
+          "-c",
+          "fsync=off",
+          "-c",
+          "synchronous_commit=off",
+          "-c",
+          "full_page_writes=off",
+        ]
+      variables:
+        POSTGRES_USER: twigpage
+        POSTGRES_PASSWORD: twigpage-dev
+        POSTGRES_DB: twigpage
+    - name: rustfs/rustfs:1.0.7
+      alias: storage
+      variables:
+        RUSTFS_ACCESS_KEY: twigpage-dev
+        RUSTFS_SECRET_KEY: twigpage-dev-secret
+        RUSTFS_VOLUMES: /data
+    - name: axllent/mailpit:v1.35.1
+      alias: mail
+  variables:
+    FF_NETWORK_PER_BUILD: "true"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+  before_script:
+    - npm install -g pnpm@$PNPM_VERSION
+    - pnpm config set store-dir "$PNPM_STORE"
+    - pnpm install --frozen-lockfile
+    - node tools/ci-forward.mjs 5440=postgres:5432 5441=storage:9000 5442=mail:8025 5443=mail:1025 &
+    - node tools/wait-for.mjs 127.0.0.1:5440 127.0.0.1:5441 127.0.0.1:5442
+
+# ---- check
+
+typecheck:
+  extends: .node
+  stage: check
+  script: pnpm typecheck
+
+lint:
+  extends: .node
+  stage: check
+  script: pnpm lint
+
+docs:
+  extends: .node
+  stage: check
+  script:
+    - node tools/check-config-docs.mjs
+    - node tools/check-web.mjs
+
+neutrality:
+  extends: .node
+  stage: check
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    # NEUTRALITY_TERMS comes from the project's CI/CD settings; without it only the general rules run.
+    - pnpm check:neutrality
+
+licences:
+  extends: .node
+  stage: check
+  script: pnpm check:licences
+
+# ---- test
+
+unit:
+  extends: [.node, .services]
+  stage: test
+  # Some tests open published sites and downloads in a browser.
+  image: $BROWSER_IMAGE
+  script:
+    - pnpm vitest run --reporter=default --reporter=junit --outputFile.junit=junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
+
+# Editing while connections break, processes end and clients misbehave.
+chaos:
+  extends: [.node, .services]
+  stage: test
+  script:
+    - pnpm --filter @twigpage/chaos run test --reporter=default --reporter=junit --outputFile.junit=$CI_PROJECT_DIR/junit-chaos.xml
+  artifacts:
+    when: always
+    reports:
+      junit: junit-chaos.xml
+
+# The server as one file with its workers, as in the image: starts, publishes a site with a diagram, stops cleanly.
+bundle:
+  extends: [.node, .services]
+  stage: test
+  image: $BROWSER_IMAGE
+  script:
+    - pnpm --filter @twigpage/server run build
+    - pnpm --filter @twigpage/server run check:bundle
+
+# ---- end to end
+
+e2e:
+  extends: .services
+  stage: e2e
+  image: $BROWSER_IMAGE
+  cache:
+    key:
+      files: [pnpm-lock.yaml]
+    paths: [.pnpm-store]
+  script:
+    - pnpm test:e2e
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths: [test-results/, playwright-report/]
+
+# ---- build
+
+.image:
+  stage: build
+  image:
+    name: moby/buildkit:v0.35.2-rootless
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    GIT_DEPTH: "0"
+  before_script:
+    - mkdir -p ~/.docker
+    - |
+      printf '{"auths":{"%s":{"auth":"%s"}}}' "$CI_REGISTRY" "$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')" > ~/.docker/config.json
+  script:
+    # The same commit gives the same image: timestamps inside are set to the commit time.
+    - export SOURCE_DATE_EPOCH="$(git log -1 --pretty=%ct 2>/dev/null || date +%s)"
+    - VERSION="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
+    - |
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 --local context=. --local dockerfile=. \
+        --opt build-arg:VERSION="$VERSION" --opt build-arg:REVISION="$CI_COMMIT_SHA" \
+        --opt build-arg:SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
+        --import-cache type=registry,ref="$CI_REGISTRY_IMAGE:buildcache" \
+        --output "type=image,\"name=$IMAGE_NAMES\",push=$PUSH,rewrite-timestamp=true,oci-mediatypes=true"
+
+# Every branch and merge request proves that the image builds; nothing is pushed.
+image-test:
+  extends: .image
+  needs: [typecheck, lint, unit, chaos]
+  variables:
+    IMAGE_NAMES: $CI_REGISTRY_IMAGE:test
+    PUSH: "false"
+  rules:
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Only the default branch and tags go to the project registry.
+image-publish:
+  extends: .image
+  needs: [typecheck, lint, neutrality, licences, unit, chaos, e2e]
+  variables:
+    PUSH: "true"
+  rules:
+    - if: $CI_COMMIT_TAG
+      variables:
+        IMAGE_NAMES: $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG,$CI_REGISTRY_IMAGE:latest
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+      variables:
+        IMAGE_NAMES: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA,$CI_REGISTRY_IMAGE:edge
+
+# The image that the default branch published for this commit, as a complete installation: agents and people in real
+# browsers work for SOAK_MINUTES while the app, the database and the storage are killed or restarted (tests/soak).
+# Needs a runner that allows privileged services: the installation runs in a Docker daemon of its own, and the test stops
+# and starts its containers.
+soak:
+  extends: .node
+  stage: long
+  image: $BROWSER_IMAGE
+  timeout: 2h
+  services:
+    - name: docker:29.10.2-dind
+      alias: twigpage-soak-host
+      command: ["--tls=false"]
+  variables:
+    FF_NETWORK_PER_BUILD: "true"
+    DOCKER_HOST: tcp://twigpage-soak-host:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_CLI_SHA256: 6813af07af22b513006ef8c5a06ce9de8e19342274fdd300999ebd11ef5501d9
+    COMPOSE_SHA256: cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359
+    SOAK_IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    SOAK_HOST: twigpage-soak-host
+    SOAK_OUT: $CI_PROJECT_DIR/test-results/soak
+    # Set these two in the pipeline schedule for a longer run or a slower runner, see tests/soak/README.md.
+    SOAK_MINUTES: "30"
+    SOAK_LIMITS_MS: ""
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  before_script:
+    - !reference [.node, before_script]
+    - |
+      curl -fsSL -o docker.tgz https://download.docker.com/linux/static/stable/x86_64/docker-29.10.2.tgz
+      echo "$DOCKER_CLI_SHA256  docker.tgz" | sha256sum -c
+      tar -xzf docker.tgz -C /usr/local/bin --strip-components=1 docker/docker
+      rm docker.tgz
+      mkdir -p /usr/local/lib/docker/cli-plugins
+      curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-compose https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64
+      echo "$COMPOSE_SHA256  /usr/local/lib/docker/cli-plugins/docker-compose" | sha256sum -c
+      chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+    - node tools/wait-for.mjs twigpage-soak-host:2375
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - SOAK_SELF="$(hostname -i | cut -d' ' -f1)" tests/soak/stack/run.sh --seed "$CI_PIPELINE_IID"
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths: [test-results/soak/]
+
+# ---- long runs, from a pipeline schedule
+
+# Random people and agents on the same pages while the server is killed and the database connections break. A failure
+# names its seed: `node --import tsx tests/chaos/model.ts --seed <seed>` repeats the same decisions.
+load-and-failure:
+  extends: [.node, .services]
+  stage: long
+  timeout: 3h
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - |
+      for run in 1 2 3 4 5; do
+        node --import tsx tests/chaos/model.ts --seed $((CI_PIPELINE_IID * 10 + run)) --duration 600 || exit 1
+      done
+    - node --import tsx tests/load/live-editing.ts --duration 600 --agents 5 --typists 4 --pages 5
+    - node --import tsx tests/load/import.ts
+    - FC_RUNS=20000 pnpm vitest run --project packages --testTimeout=1200000 packages/schema/test/markdown
+  artifacts:
+    when: on_failure
+    expire_in: 2 weeks
+    paths: [.tmp/chaos/]

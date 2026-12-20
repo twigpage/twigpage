@@ -1,0 +1,596 @@
+[
+  {
+    "id": "heading",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "red",
+      "textAlignment": "left",
+      "level": 2,
+      "isToggleable": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Heading",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "styles",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "blue",
+      "textColor": "default",
+      "textAlignment": "center"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "bold",
+        "styles": {
+          "bold": true
+        }
+      },
+      {
+        "type": "text",
+        "text": "italic",
+        "styles": {
+          "italic": true
+        }
+      },
+      {
+        "type": "text",
+        "text": "under",
+        "styles": {
+          "underline": true
+        }
+      },
+      {
+        "type": "text",
+        "text": "strike",
+        "styles": {
+          "strike": true
+        }
+      },
+      {
+        "type": "text",
+        "text": "code",
+        "styles": {
+          "code": true
+        }
+      },
+      {
+        "type": "text",
+        "text": "colour",
+        "styles": {
+          "textColor": "green",
+          "backgroundColor": "yellow"
+        }
+      },
+      {
+        "type": "link",
+        "href": "https://example.com/a?b=c",
+        "content": [
+          {
+            "type": "text",
+            "text": "link",
+            "styles": {
+              "bold": true
+            }
+          }
+        ]
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "inline",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "pageMention",
+        "props": {
+          "pageId": "01a00000-0000-7000-8000-000000000001",
+          "blockId": "heading"
+        }
+      },
+      {
+        "type": "userMention",
+        "props": {
+          "userId": "01a00000-0000-7000-8000-000000000002"
+        }
+      },
+      {
+        "type": "dateMention",
+        "props": {
+          "date": "2030-01-31",
+          "end": "2030-02-02"
+        }
+      },
+      {
+        "type": "inlineMath",
+        "props": {
+          "source": "x^2"
+        }
+      },
+      {
+        "type": "text",
+        "text": " emoji 🌿 and ümlaut",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "bullet",
+    "type": "bulletListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "One",
+        "styles": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "bullet-2",
+        "type": "bulletListItem",
+        "props": {
+          "backgroundColor": "default",
+          "textColor": "default",
+          "textAlignment": "left"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Two",
+            "styles": {}
+          }
+        ],
+        "children": [
+          {
+            "id": "deep",
+            "type": "paragraph",
+            "props": {
+              "backgroundColor": "default",
+              "textColor": "default",
+              "textAlignment": "left"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Three",
+                "styles": {}
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "number",
+    "type": "numberedListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "start": 4
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Four",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "check",
+    "type": "checkListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "checked": true
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Done",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "toggle",
+    "type": "toggleListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "More",
+        "styles": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "hidden",
+        "type": "paragraph",
+        "props": {
+          "backgroundColor": "default",
+          "textColor": "default",
+          "textAlignment": "left"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Inside",
+            "styles": {}
+          }
+        ],
+        "children": []
+      }
+    ]
+  },
+  {
+    "id": "quote",
+    "type": "quote",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Quote",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "divider",
+    "type": "divider",
+    "props": {},
+    "children": []
+  },
+  {
+    "id": "code",
+    "type": "codeBlock",
+    "props": {
+      "language": "typescript"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "const a = 1\n\tlet b",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "callout",
+    "type": "callout",
+    "props": {
+      "backgroundColor": "gray",
+      "textColor": "default",
+      "icon": "💡"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Note",
+        "styles": {
+          "bold": true
+        }
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "mermaid",
+    "type": "mermaid",
+    "props": {},
+    "content": [
+      {
+        "type": "text",
+        "text": "graph TD\n  A-->B",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "math",
+    "type": "math",
+    "props": {},
+    "content": [
+      {
+        "type": "text",
+        "text": "e = mc^2",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "image",
+    "type": "image",
+    "props": {
+      "textAlignment": "left",
+      "backgroundColor": "default",
+      "name": "a.png",
+      "url": "tp-file:01a00000-0000-7000-8000-000000000003",
+      "caption": "Caption",
+      "previewWidth": 300
+    },
+    "children": []
+  },
+  {
+    "id": "video",
+    "type": "video",
+    "props": {
+      "textAlignment": "left",
+      "backgroundColor": "default",
+      "name": "a.mp4",
+      "url": "tp-file:01a00000-0000-7000-8000-000000000003",
+      "caption": ""
+    },
+    "children": []
+  },
+  {
+    "id": "audio",
+    "type": "audio",
+    "props": {
+      "backgroundColor": "default",
+      "name": "a.mp3",
+      "url": "tp-file:01a00000-0000-7000-8000-000000000003",
+      "caption": ""
+    },
+    "children": []
+  },
+  {
+    "id": "file",
+    "type": "file",
+    "props": {
+      "backgroundColor": "default",
+      "name": "a.pdf",
+      "url": "tp-file:01a00000-0000-7000-8000-000000000003",
+      "caption": ""
+    },
+    "children": []
+  },
+  {
+    "id": "table",
+    "type": "table",
+    "props": {
+      "textColor": "default"
+    },
+    "content": {
+      "type": "tableContent",
+      "columnWidths": [120, null],
+      "headerRows": 1,
+      "rows": [
+        {
+          "cells": [
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Name",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            },
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Value",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "a",
+                  "styles": {
+                    "bold": true
+                  }
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            },
+            {
+              "type": "tableCell",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "1",
+                  "styles": {}
+                }
+              ],
+              "props": {
+                "colspan": 1,
+                "rowspan": 1,
+                "backgroundColor": "default",
+                "textColor": "default",
+                "textAlignment": "left"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "children": []
+  },
+  {
+    "id": "database",
+    "type": "databaseView",
+    "props": {
+      "databaseId": "01a00000-0000-7000-8000-000000000001",
+      "viewId": "01a00000-0000-7000-8000-000000000002"
+    },
+    "children": []
+  },
+  {
+    "id": "bookmark",
+    "type": "bookmark",
+    "props": {
+      "url": "https://example.com",
+      "title": "Example",
+      "description": "Text"
+    },
+    "children": []
+  },
+  {
+    "id": "toc",
+    "type": "tableOfContents",
+    "props": {},
+    "children": []
+  },
+  {
+    "id": "children",
+    "type": "childPages",
+    "props": {},
+    "children": []
+  },
+  {
+    "id": "unknown",
+    "type": "unknown",
+    "props": {
+      "source": "other",
+      "kind": "widget",
+      "text": "Text",
+      "data": "{\"a\":1}"
+    },
+    "children": []
+  },
+  {
+    "id": "columns",
+    "type": "columnList",
+    "props": {},
+    "children": [
+      {
+        "id": "left",
+        "type": "column",
+        "props": {
+          "width": 1.5
+        },
+        "children": [
+          {
+            "id": "l",
+            "type": "paragraph",
+            "props": {
+              "backgroundColor": "default",
+              "textColor": "default",
+              "textAlignment": "left"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Left",
+                "styles": {}
+              }
+            ],
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "right",
+        "type": "column",
+        "props": {
+          "width": 1
+        },
+        "children": [
+          {
+            "id": "r",
+            "type": "paragraph",
+            "props": {
+              "backgroundColor": "default",
+              "textColor": "default",
+              "textAlignment": "left"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Right",
+                "styles": {}
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "added",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Added later",
+        "styles": {}
+      }
+    ],
+    "children": []
+  }
+]

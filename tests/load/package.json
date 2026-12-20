@@ -1,0 +1,10 @@
+{
+  "name": "@twigpage/load",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "live-editing": "node --import tsx live-editing.ts",
+    "import": "node --import tsx import.ts"
+  }
+}

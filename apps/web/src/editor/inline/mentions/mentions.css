@@ -1,0 +1,91 @@
+/* Chips for mentions inside the text. Calm in the text flow, clearly clickable, readable in light and dark mode. */
+.tp-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 0 4px;
+  border-radius: 4px;
+  line-height: 1.35;
+  vertical-align: baseline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.tp-mention svg,
+.tp-mention img,
+.tp-mention .tp-emoji-icon {
+  flex: none;
+  align-self: center;
+}
+
+.tp-page-mention {
+  color: var(--mantine-color-text);
+}
+
+.tp-page-mention .tp-mention-text {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  font-weight: 500;
+}
+
+.tp-page-mention:hover {
+  background: var(--tp-hover, rgba(55, 53, 47, 0.06));
+}
+
+.tp-page-mention[data-hidden="true"] {
+  color: var(--mantine-color-dimmed);
+  cursor: default;
+  font-style: italic;
+}
+
+.tp-page-mention[data-hidden="true"] .tp-mention-text {
+  border-bottom: 0;
+  font-weight: 400;
+}
+
+.tp-user-mention {
+  color: var(--mantine-color-accent-light-color, var(--mantine-primary-color-light-color));
+  background: var(--mantine-primary-color-light);
+  font-weight: 500;
+  cursor: default;
+}
+
+.tp-date-mention {
+  color: var(--mantine-color-text);
+  background: var(--tp-hover, rgba(55, 53, 47, 0.06));
+}
+
+.tp-date-mention[role="button"]:hover,
+.tp-date-mention[role="button"]:focus-visible {
+  background: var(--tp-active, rgba(55, 53, 47, 0.1));
+}
+
+.tp-mention:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
+.tp-mention-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* The date chip is a real button (keyboard and screen readers); it must still look like the other chips. */
+button.tp-mention {
+  border: 0;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}

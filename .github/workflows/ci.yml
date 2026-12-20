@@ -1,0 +1,112 @@
+# Pipeline of Twigpage on GitHub: the checks and tests of CONTRIBUTING.md, then the image.
+# Actions are pinned to a commit. Nothing here needs a secret besides the token GitHub gives each run.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PNPM_VERSION: "12.29.0"
+  TWIGPAGE_DEV_HOST: "127.0.0.1"
+  TEST_WORKERS: "2"
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@$PNPM_VERSION
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: node tools/check-config-docs.mjs
+      - run: node tools/check-web.mjs
+      - run: pnpm check:neutrality
+      - run: pnpm check:licences
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@$PNPM_VERSION
+      - run: pnpm install --frozen-lockfile
+      # PostgreSQL, storage and mail as in development, on the ports the tests expect.
+      - run: docker compose -f deploy/dev.compose.yaml up -d
+      - run: node tools/wait-for.mjs 127.0.0.1:5440 127.0.0.1:5441 127.0.0.1:5442
+      # The tests look for the browser at /usr/bin/chromium: give them the one that fits the Playwright version.
+      - name: Browser
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          sudo ln -sf "$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" /usr/bin/chromium
+      - run: pnpm vitest run
+      - run: pnpm --filter @twigpage/chaos run test
+      - name: Server bundle
+        run: |
+          pnpm --filter @twigpage/server run build
+          pnpm --filter @twigpage/server run check:bundle
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
+  # Pull requests prove that the image builds. The main branch publishes `edge`, a tag `v1.2.3` publishes `1.2.3` and
+  # `latest`, to the registry of this repository.
+  image:
+    runs-on: ubuntu-24.04
+    needs: [check, test]
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Names
+        id: names
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="${GITHUB_REF_NAME#v}"
+            tags="--tag $IMAGE:$version --tag $IMAGE:latest"
+          else
+            version="${GITHUB_SHA::8}"
+            tags="--tag $IMAGE:edge --tag $IMAGE:$GITHUB_SHA"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      - name: Sign in to the registry
+        if: github.event_name == 'push'
+        run: echo "${{ github.token }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+      - name: Build
+        run: |
+          docker buildx create --use
+          docker buildx build . \
+            --build-arg VERSION="${{ steps.names.outputs.version }}" \
+            --build-arg REVISION="$GITHUB_SHA" \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            ${{ steps.names.outputs.tags }} \
+            ${{ github.event_name == 'push' && '--push' || '' }}

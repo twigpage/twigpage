@@ -1,0 +1,72 @@
+/* Menus of the editor. BlockNote's Mantine skin does most of the work; these rules keep it inside small screens. */
+
+/* The floating formatting toolbar wraps instead of running off a narrow screen. */
+.tp-editor .bn-formatting-toolbar {
+  flex-wrap: wrap;
+  max-width: min(640px, calc(100vw - 16px));
+}
+
+.bn-mobile-formatting-toolbar .bn-formatting-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100vw;
+  scrollbar-width: none;
+}
+
+.tp-editor .bn-suggestion-menu {
+  max-width: calc(100vw - 16px);
+}
+
+.tp-find-bar {
+  position: sticky;
+  top: 44px;
+  z-index: 6;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin: 0 8px 8px auto;
+}
+
+.tp-find-count {
+  min-width: 52px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-find-match {
+  /* Strong enough to spot every match while scrolling, in both colour schemes. */
+  background: color-mix(in srgb, var(--mantine-color-yellow-filled) 40%, transparent);
+  border-radius: 2px;
+}
+
+.tp-find-current {
+  background: var(--mantine-color-yellow-filled);
+  color: var(--mantine-color-black);
+}
+
+.tp-menu-hint {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.tp-move-target {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.tp-move-target:hover,
+.tp-move-target:focus-visible {
+  background: var(--tp-hover, var(--mantine-color-default-hover));
+}
+
+@media (max-width: 640px) {
+  .tp-find-bar {
+    top: 40px;
+    margin-inline: 4px;
+  }
+
+  .tp-find-bar input {
+    width: 140px;
+  }
+}

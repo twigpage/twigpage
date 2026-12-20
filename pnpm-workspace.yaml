@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+minimumReleaseAgeExclude:
+  - "@hocuspocus/common@4.11.0"
+  - "@hocuspocus/server@4.11.0"
+  - "@hocuspocus/provider@4.11.0"
+  - react-router@8.5.5
+# esbuild needs no install script when its platform package is installed; everything else is refused by default.
+allowBuilds:
+  esbuild: false
+  ssh2: false
+  cpu-features: false

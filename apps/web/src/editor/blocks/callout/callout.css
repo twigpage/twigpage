@@ -1,0 +1,124 @@
+.tp-callout-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--bn-highlight-gray-background, #f1f1ef);
+}
+
+.tp-callout-box[data-tp-color="default"] {
+  background: transparent;
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}
+
+.tp-callout-box[data-tp-color="gray"],
+.tp-callout-swatch[data-tp-color="gray"] {
+  background: var(--bn-highlight-gray-background, #ebeced);
+}
+.tp-callout-box[data-tp-color="brown"],
+.tp-callout-swatch[data-tp-color="brown"] {
+  background: var(--bn-highlight-brown-background, #e9e5e3);
+}
+.tp-callout-box[data-tp-color="red"],
+.tp-callout-swatch[data-tp-color="red"] {
+  background: var(--bn-highlight-red-background, #fbe4e4);
+}
+.tp-callout-box[data-tp-color="orange"],
+.tp-callout-swatch[data-tp-color="orange"] {
+  background: var(--bn-highlight-orange-background, #f6e9d9);
+}
+.tp-callout-box[data-tp-color="yellow"],
+.tp-callout-swatch[data-tp-color="yellow"] {
+  background: var(--bn-highlight-yellow-background, #fbf3db);
+}
+.tp-callout-box[data-tp-color="green"],
+.tp-callout-swatch[data-tp-color="green"] {
+  background: var(--bn-highlight-green-background, #ddedea);
+}
+.tp-callout-box[data-tp-color="blue"],
+.tp-callout-swatch[data-tp-color="blue"] {
+  background: var(--bn-highlight-blue-background, #ddebf1);
+}
+.tp-callout-box[data-tp-color="purple"],
+.tp-callout-swatch[data-tp-color="purple"] {
+  background: var(--bn-highlight-purple-background, #eae4f2);
+}
+.tp-callout-box[data-tp-color="pink"],
+.tp-callout-swatch[data-tp-color="pink"] {
+  background: var(--bn-highlight-pink-background, #f4dfeb);
+}
+
+/* The colours for marked text are strong in dark mode; on a wide box they would be louder than the text in it. */
+.tp-editor[data-color-scheme="dark"] .tp-callout-box:not([data-tp-color="default"]) {
+  --tp-callout-veil: color-mix(in srgb, var(--mantine-color-body) 50%, transparent);
+  background-image: linear-gradient(var(--tp-callout-veil), var(--tp-callout-veil));
+}
+
+.tp-callout-icon-slot {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+/* Where the menu opens: it covers the icon without catching clicks. */
+.tp-callout-anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tp-callout-icon-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  font-size: 20px;
+  line-height: 24px;
+  width: 28px;
+  height: 28px;
+  text-align: center;
+  border-radius: 6px;
+  user-select: none;
+}
+
+.tp-callout-icon-button:disabled {
+  cursor: default;
+}
+
+.tp-callout-icon-button:not(:disabled):hover {
+  background: rgba(127, 127, 127, 0.15);
+}
+
+.tp-callout-icon-button:focus-visible,
+.tp-callout-swatch:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+}
+
+.tp-callout-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.tp-callout-colors {
+  margin-bottom: 8px;
+}
+
+.tp-callout-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}
+
+.tp-callout-swatch[data-tp-color="default"] {
+  background: var(--mantine-color-body);
+}
+
+.tp-callout-swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}

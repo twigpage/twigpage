@@ -1,0 +1,39 @@
+.tp-math-block {
+  width: 100%;
+  min-width: 0;
+}
+
+.tp-math-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+.tp-math-error,
+.tp-inline-math-error {
+  color: var(--mantine-color-red-text);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.tp-inline-math-error {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.9em;
+  text-decoration: underline wavy var(--mantine-color-red-text);
+}
+
+.tp-inline-math {
+  display: inline;
+  border-radius: 4px;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.tp-inline-math:hover {
+  background: var(--tp-hover, rgba(0, 0, 0, 0.06));
+}
+
+.tp-inline-math-empty {
+  color: var(--mantine-color-dimmed);
+  font-style: italic;
+}

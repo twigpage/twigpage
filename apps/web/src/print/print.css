@@ -1,0 +1,230 @@
+/*
+ * Printing a screen of the app: only the content, over as many sheets as it needs. On the screen the content scrolls
+ * inside an element as high as the window; on paper nothing may have a fixed height. The blocks of the editor have
+ * their own rules in `editor/print/print.css`.
+ */
+@media print {
+  @page {
+    margin: 16mm 15mm;
+  }
+
+  html,
+  body,
+  #root,
+  .tp-app,
+  .tp-main-column,
+  .tp-main {
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  body {
+    background: #fff;
+    /* Colours of callouts, pills and marked text have a meaning, so they are printed like on the screen. */
+    print-color-adjust: exact;
+  }
+
+  /* Navigation and controls. Everything beside `#root` is a menu, a dialog or a message. */
+  body > :not(#root),
+  .tp-app > :not(.tp-main-column),
+  .tp-skip-link,
+  .tp-connection-banner,
+  .tp-topbar,
+  .tp-deleted-banner,
+  .tp-cover-button,
+  .tp-header-hover-actions,
+  .tp-page-meta,
+  .tp-backlinks,
+  .tp-section-nav {
+    /* biome-ignore lint/complexity/noImportantStyles: has to win over the rules of the components */
+    display: none !important;
+  }
+
+  .tp-page-content,
+  .tp-page-content[data-full-width] {
+    max-width: none;
+    padding: 0;
+  }
+  .tp-page-body[data-kind="page"] {
+    margin-inline: 0;
+  }
+
+  /* Head of the page */
+  .tp-cover {
+    height: 30mm;
+    min-height: 0;
+    border-radius: 6px;
+  }
+  .tp-cover-spacer {
+    display: none;
+  }
+  .tp-page-icon {
+    min-width: 0;
+    height: auto;
+    margin-left: 0;
+    padding: 4px 0;
+    font-size: 44px;
+  }
+  .tp-page-header[data-has-cover] .tp-page-icon {
+    margin: -30px 0 4px 8px;
+  }
+  .tp-page-header {
+    padding-bottom: 12px;
+  }
+  /* A text field has the height of its text on the screen, where lines are longer. */
+  .tp-title-input > * {
+    display: none;
+  }
+  .tp-title-input::before {
+    content: attr(data-title);
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+
+  /* Properties of a row: names and values, without the buttons below them. */
+  .tp-row-panel > :not(.tp-row-props),
+  .tp-row-prop-edit {
+    /* biome-ignore lint/complexity/noImportantStyles: as above */
+    display: none !important;
+  }
+  .tp-row-panel {
+    break-inside: avoid;
+  }
+
+  /* Database views: the rows, without tabs, tools and places for new entries. `#root` makes these rules
+     stronger than those of the views, whose style sheet is loaded later. */
+  #root .tp-db-head,
+  #root .tp-filter-bar,
+  #root .tp-add-row,
+  #root .tp-th-add,
+  #root .tp-gutter,
+  #root .tp-board-add,
+  #root .tp-board-head button,
+  #root .tp-board-hidden,
+  #root .tp-list-add.tp-list-add,
+  #root .tp-timeline > .tp-calendar-bar,
+  #root .tp-calendar-bar > :last-child {
+    /* biome-ignore lint/complexity/noImportantStyles: as above */
+    display: none !important;
+  }
+  #root .tp-table-scroll.tp-table-scroll,
+  #root .tp-list-scroll.tp-list-scroll,
+  #root .tp-timeline-scroll.tp-timeline-scroll {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /*
+   * Rows and cells are placed by their position on the screen, as only those in view exist. Such boxes cannot be
+   * divided over sheets, and they make the browser print everything smaller when they stick out. On paper they follow
+   * each other, and the columns share the width of the sheet in proportion to their width on the screen.
+   */
+  #root .tp-tbody,
+  #root .tp-thead,
+  #root .tp-tfoot,
+  #root .tp-tr,
+  #root .tp-group-row,
+  #root .tp-tr > *,
+  #root .tp-thead > *,
+  #root .tp-tfoot > *,
+  #root .tp-list-scroll > div,
+  #root .tp-list-scroll > div > * {
+    /* biome-ignore-start lint/complexity/noImportantStyles: the places are written on the elements themselves */
+    position: static !important;
+    transform: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: as above */
+  }
+  #root .tp-tbody,
+  #root .tp-thead,
+  #root .tp-tfoot,
+  #root .tp-tr,
+  #root .tp-group-row,
+  #root .tp-list-scroll > div {
+    /* biome-ignore lint/complexity/noImportantStyles: as above */
+    width: 100% !important;
+    min-width: 0;
+  }
+  #root .tp-tr > *,
+  #root .tp-thead > *,
+  #root .tp-tfoot > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 4px 6px;
+  }
+  #root .tp-td-title.tp-td-title,
+  #root .tp-thead .tp-th-button.tp-th-button {
+    padding: 0;
+  }
+  #root .tp-tr,
+  #root .tp-group-row,
+  #root .tp-list-row.tp-list-row {
+    break-inside: avoid;
+  }
+  #root .tp-thead,
+  #root .tp-group-row,
+  #root .tp-list-head {
+    break-after: avoid;
+  }
+  #root .tp-td.tp-td {
+    align-items: flex-start;
+    box-shadow: none;
+  }
+  #root .tp-td .tp-pills.tp-pills,
+  #root .tp-list-props .tp-pills.tp-pills {
+    flex-wrap: wrap;
+  }
+  #root .tp-th-name,
+  #root .tp-td .tp-cell-text,
+  #root .tp-td .tp-cell-title-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #root .tp-tr > :not(.tp-sticky-col, .tp-td),
+  #root .tp-tfoot > :not(.tp-sticky-col, .tp-tf),
+  #root .tp-aggregate.tp-aggregate[data-empty],
+  #root .tp-resize,
+  #root .tp-tr .tp-open-row,
+  #root .tp-tr-placeholder {
+    display: none;
+  }
+
+  #root .tp-board.tp-board {
+    flex-wrap: wrap;
+    min-height: 0;
+    overflow: visible;
+  }
+  #root .tp-board .tp-board-column,
+  #root .tp-board .tp-board-cards {
+    display: block;
+    max-height: none;
+    overflow: visible;
+  }
+  #root .tp-board .tp-board-column {
+    flex: 1 1 200px;
+  }
+  #root .tp-board .tp-card {
+    margin-bottom: 6px;
+  }
+  #root .tp-card {
+    break-inside: avoid;
+  }
+
+  /* A timeline has no end at its sides: the part that is seen on the screen, as one picture. */
+  #root .tp-timeline-scroll.tp-timeline-scroll {
+    height: var(--tp-print-height, 440px);
+    overflow: hidden;
+    contain: size;
+  }
+}

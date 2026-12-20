@@ -1,0 +1,330 @@
+/* Comments: marked passages, cards beside the text, popover, panel. */
+
+.tp-editor.bn-container {
+  position: relative;
+  --tp-comment-mark-bg: rgba(250, 176, 5, 0.16);
+  --tp-comment-mark-line: rgba(250, 176, 5, 0.55);
+  --tp-comment-mark-active-bg: rgba(250, 176, 5, 0.34);
+  --tp-comment-mark-active-line: rgb(230, 150, 0);
+}
+
+.tp-editor.bn-container[data-color-scheme="dark"] {
+  --tp-comment-mark-bg: rgba(250, 176, 5, 0.14);
+  --tp-comment-mark-line: rgba(250, 176, 5, 0.45);
+  --tp-comment-mark-active-bg: rgba(250, 176, 5, 0.3);
+  --tp-comment-mark-active-line: rgb(252, 196, 25);
+}
+
+.tp-editor .bn-thread-mark {
+  transition: background-color 120ms ease;
+}
+
+/* Marks are plain text unless their thread is open; the open ones get a style rule per thread. */
+.tp-editor .bn-thread-mark:not([data-orphan="true"]) {
+  background: none;
+}
+
+.tp-comments-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tp-comments-layer > * {
+  pointer-events: auto;
+}
+
+.tp-comment-draft-highlight {
+  position: absolute;
+  pointer-events: none;
+  background: var(--tp-comment-mark-active-bg);
+  border-bottom: 2px solid var(--tp-comment-mark-active-line);
+}
+
+.tp-comment-popover-target {
+  position: absolute;
+  pointer-events: none;
+}
+
+.tp-comments-margin {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  height: 100%;
+}
+
+.tp-comments-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+  transition:
+    top 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.tp-comments-card[data-active] {
+  transform: translateX(-8px);
+  border-color: var(--tp-comment-mark-active-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-comments-card {
+    transition: none;
+  }
+}
+
+.tp-comments-popover {
+  max-height: min(70vh, 560px);
+  overflow: auto;
+}
+
+.tp-comments-drawer {
+  max-height: 85vh;
+}
+
+/* Mantine gives a bottom drawer a fixed size; a short thread should only take the room it needs. */
+.mantine-Drawer-content.tp-comments-drawer {
+  height: auto;
+}
+
+.tp-comment-badge {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--mantine-color-yellow-filled);
+  background: var(--mantine-color-body);
+  border: 1px solid var(--tp-comment-mark-line);
+}
+
+.tp-comment-badge:hover,
+.tp-comment-badge:focus-visible {
+  background: var(--tp-comment-mark-bg);
+}
+
+.tp-comment-selection-button {
+  position: absolute;
+  box-shadow: var(--mantine-shadow-md);
+}
+
+/* A thread: quote, comments, reply. */
+.tp-thread {
+  display: block;
+  width: 100%;
+  text-align: start;
+}
+
+.tp-thread-collapsed {
+  cursor: pointer;
+}
+
+.tp-thread-excerpt {
+  margin-top: 4px;
+  color: var(--mantine-color-text);
+}
+
+.tp-thread-quote {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 8px;
+  border-inline-start: 3px solid var(--tp-comment-mark-active-line);
+  color: var(--tp-muted, var(--mantine-color-dimmed));
+  border-radius: 0 4px 4px 0;
+}
+
+.tp-thread-quote:hover {
+  background: var(--tp-hover, var(--mantine-color-default-hover));
+}
+
+.tp-thread-quote-static:hover {
+  background: none;
+}
+
+.tp-thread-scope {
+  flex: 1 1 auto;
+}
+
+.tp-thread[data-resolved] .tp-thread-comments {
+  opacity: 0.75;
+}
+
+.tp-comment + .tp-comment {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}
+
+.tp-comment-author {
+  min-width: 0;
+}
+
+.tp-comment-name {
+  min-width: 0;
+}
+
+.tp-comment-content {
+  padding-inline-start: 32px;
+  margin-top: 2px;
+}
+
+.tp-comment-menu {
+  opacity: 0;
+}
+
+.tp-comment-menu:focus-visible,
+.tp-comment:hover .tp-comment-menu,
+.tp-comment-menu[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tp-comment-menu {
+    opacity: 1;
+  }
+}
+
+.tp-comment-body {
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.tp-comment-body p {
+  margin: 0;
+}
+
+.tp-comment-body p + p,
+.tp-comment-body ul,
+.tp-comment-body ol {
+  margin-top: 4px;
+}
+
+.tp-comment-body ul,
+.tp-comment-body ol {
+  margin-bottom: 0;
+  padding-inline-start: 20px;
+}
+
+.tp-comment-body code {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.9em;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--tp-hover, var(--mantine-color-default-hover));
+}
+
+.tp-comment-body a {
+  color: var(--mantine-color-anchor);
+}
+
+.tp-comment-mention {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-weight: 500;
+  color: var(--mantine-primary-color-light-color);
+  background: var(--mantine-primary-color-light);
+}
+
+.tp-comment-mention-option {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+.tp-comment-mention-option[data-active],
+.tp-comment-mention-option:hover {
+  background: var(--tp-hover, var(--mantine-color-default-hover));
+}
+
+.tp-thread-reply {
+  margin-top: 10px;
+}
+
+.tp-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}
+
+.tp-reaction:hover {
+  background: var(--tp-hover, var(--mantine-color-default-hover));
+}
+
+.tp-reaction[data-mine] {
+  border-color: var(--mantine-primary-color-light-color);
+  background: var(--mantine-primary-color-light);
+}
+
+.tp-reaction-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-reaction-add {
+  opacity: 0.6;
+}
+
+.tp-reaction-add:focus-visible,
+.tp-comment:hover .tp-reaction-add {
+  opacity: 1;
+}
+
+.tp-reaction-choice {
+  font-size: 18px;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.tp-reaction-choice:hover,
+.tp-reaction-choice:focus-visible {
+  background: var(--tp-hover, var(--mantine-color-default-hover));
+}
+
+/* Side panel. */
+.tp-comments-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.tp-comments-panel-filter {
+  padding: 0 var(--mantine-spacing-md) 8px;
+}
+
+.tp-comments-panel-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tp-comments-panel-item {
+  padding: 10px 12px;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+  background: var(--mantine-color-body);
+}
+
+.tp-comments-panel-item[data-active] {
+  border-color: var(--tp-comment-mark-active-line);
+  box-shadow: 0 0 0 1px var(--tp-comment-mark-active-line);
+}
+
+.tp-comments-panel-new {
+  padding: 10px var(--mantine-spacing-md) 12px;
+  border-top: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}

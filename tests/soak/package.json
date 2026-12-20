@@ -1,0 +1,19 @@
+{
+  "name": "@twigpage/soak",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "soak": "node run.ts",
+    "soak:short": "node run.ts --duration 60",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@playwright/test": "1.66.0",
+    "@twigpage/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

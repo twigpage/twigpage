@@ -1,0 +1,9 @@
+.tp-database-view {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tp-database-picker {
+  max-width: 420px;
+}

@@ -1,0 +1,249 @@
+/* Layout of the page editor and styles shared by its parts. Block-specific styles live next to the blocks. */
+
+.tp-editor-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.tp-editor-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tp-editor-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  min-height: 36px;
+  padding: 4px 0;
+  background: var(--mantine-color-body);
+}
+
+.tp-editor-notice {
+  margin: 4px 54px 12px;
+}
+
+.tp-displaced-words {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tp-editor-skeleton {
+  padding: 24px 54px;
+}
+
+/* BlockNote's own padding is sized for a standalone editor; the page already has margins. */
+.tp-editor .bn-editor {
+  padding-inline: 54px;
+  background: transparent;
+}
+
+.tp-editor.bn-container[data-color-scheme] {
+  --bn-colors-editor-background: transparent;
+  --bn-font-family: var(--tp-font-family);
+}
+
+.tp-editor .bn-editor[contenteditable="false"] {
+  caret-color: transparent;
+}
+
+@media (max-width: 640px) {
+  .tp-editor .bn-editor {
+    padding-inline: 12px;
+  }
+
+  .tp-editor-skeleton {
+    padding: 16px 12px;
+  }
+
+  .tp-editor-notice {
+    margin-inline: 12px;
+  }
+}
+
+/* Nothing in the editor may push the page sideways on a phone. */
+.tp-editor,
+.tp-editor .bn-editor {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.tp-editor .bn-editor img,
+.tp-editor .bn-editor video {
+  max-width: 100%;
+}
+
+.tp-save-state {
+  white-space: nowrap;
+}
+
+/* On a phone the top bar is narrow: the icon says enough, the words stay for screen readers. */
+@media (max-width: 640px) {
+  .tp-save-state-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The words for "offline" are long, and a notice above the text says the same: they must not push out the page's path. */
+@media (max-width: 1000px) {
+  .tp-save-state[data-state="offline"] .tp-save-state-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Headings inside the page stay below the page title, in the text colour. */
+.tp-editor [data-content-type="heading"] {
+  --level: 1.875em;
+  color: var(--mantine-color-text);
+}
+
+.tp-editor [data-content-type="heading"][data-level="2"] {
+  --level: 1.5em;
+}
+
+.tp-editor [data-content-type="heading"][data-level="3"] {
+  --level: 1.25em;
+}
+
+.tp-editor .bn-inline-content a {
+  color: var(--mantine-color-anchor);
+  text-underline-offset: 2px;
+}
+
+.tp-editor .bn-inline-content code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--mantine-color-gray-1);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.875em;
+}
+
+[data-mantine-color-scheme="dark"] .tp-editor .bn-inline-content code {
+  background: var(--mantine-color-dark-5);
+}
+
+.tp-save-spinner {
+  display: flex;
+  width: 14px;
+  height: 14px;
+  animation: tp-save-spin 1s linear infinite;
+}
+
+@keyframes tp-save-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-save-spinner {
+    animation: none;
+  }
+}
+
+/* Highlight of a block reached through a link (`#<block id>`). */
+.tp-block-highlight > .bn-block {
+  animation: tp-block-highlight 2.5s ease-out;
+  border-radius: 4px;
+}
+
+@keyframes tp-block-highlight {
+  0%,
+  40% {
+    background-color: var(--mantine-color-yellow-light);
+    box-shadow: 0 0 0 4px var(--mantine-color-yellow-light);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+/* Side panels (comments, versions) beside the document; full screen on phones. */
+.tp-editor-panel {
+  flex: 0 0 340px;
+  width: 340px;
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow: auto;
+  border-inline-start: 1px solid var(--tp-border, var(--mantine-color-default-border));
+  background: var(--mantine-color-body);
+}
+
+@media (max-width: 900px) {
+  .tp-editor-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    width: auto;
+    max-height: none;
+    border: 0;
+  }
+}
+
+/* One typeface for the whole app: the editor takes the app's font instead of BlockNote's own stack. */
+.tp-editor,
+.tp-editor .bn-editor,
+.tp-editor .bn-default-styles {
+  font-family: var(--tp-font-family);
+}
+
+/*
+ * Boxed blocks (callout, code, diagram, formula, bookmark, table) get the same room above and below, so two boxes
+ * never touch.
+ */
+.tp-editor
+  .bn-block-content:is(
+    [data-content-type="callout"],
+    [data-content-type="codeBlock"],
+    [data-content-type="mermaid"],
+    [data-content-type="math"],
+    [data-content-type="bookmark"],
+    [data-content-type="table"]
+  ) {
+  padding-block: 6px;
+}
+
+/* A callout paints its colour on its own rounded box; BlockNote would also fill the whole block square. */
+.tp-editor .bn-block[data-tp-callout],
+.tp-editor .bn-block-content[data-content-type="callout"][data-background-color] {
+  background-color: transparent;
+}
+
+/* The line beside nested list items: a light guide, not a rule. */
+.tp-editor.bn-container[data-color-scheme] {
+  --bn-editor-indent-guide-color: #e3e5e8;
+}
+
+.tp-editor.bn-container[data-color-scheme="dark"] {
+  --bn-editor-indent-guide-color: #3a3b3e;
+}
+
+/* Lines inside the text are as soft as the other lines of the app; BlockNote's are nearly white in dark mode. */
+.tp-editor.bn-container[data-color-scheme] {
+  --bn-divider-border-color: var(--tp-line);
+  --bn-quote-border-color: var(--tp-line-strong);
+  --tp-line: var(--tp-border);
+  --tp-line-strong: color-mix(in srgb, var(--tp-muted) 45%, var(--mantine-color-body));
+}
+
+.tp-editor .bn-editor [data-content-type="table"] :is(th, td) {
+  border-color: color-mix(in srgb, var(--tp-muted) 14%, var(--tp-border));
+}
+
+.tp-editor .bn-editor [data-content-type="table"] th {
+  background: var(--tp-sidebar-bg);
+}

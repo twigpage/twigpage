@@ -1,0 +1,71 @@
+.tp-mermaid-block {
+  width: 100%;
+  min-width: 0;
+}
+
+.tp-mermaid-preview {
+  position: relative;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+}
+
+.tp-mermaid-svg {
+  overflow-x: auto;
+  text-align: center;
+}
+
+.tp-mermaid-svg svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* In dark mode the shadows of the library shine like lamps. */
+.tp-mermaid-block[data-theme="dark"] .tp-mermaid-svg svg * {
+  /* biome-ignore lint/complexity/noImportantStyles: the diagram brings a style sheet of its own, with its id */
+  filter: none !important;
+}
+
+.tp-mermaid-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  transition: opacity 120ms;
+  z-index: 1;
+}
+
+.tp-mermaid-preview:hover .tp-mermaid-actions,
+.tp-mermaid-actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tp-mermaid-actions {
+    opacity: 1;
+  }
+}
+
+.tp-mermaid-error {
+  color: var(--mantine-color-red-text);
+}
+
+.tp-mermaid-error pre {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  font-size: 12px;
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.tp-mermaid-zoom-area {
+  overflow: auto;
+  height: calc(100vh - 140px);
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.tp-mermaid-zoom-area svg {
+  max-width: none;
+}

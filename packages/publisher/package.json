@@ -1,0 +1,25 @@
+{
+  "name": "@twigpage/publisher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@twigpage/schema": "workspace:*",
+    "katex": "0.19.1",
+    "mermaid": "12.4.1",
+    "pagefind": "1.6.0",
+    "playwright-core": "1.66.0",
+    "shiki": "4.6.1",
+    "ssh2": "1.17.0"
+  },
+  "devDependencies": {
+    "@types/ssh2": "1.15.6",
+    "axe-core": "4.14.1"
+  }
+}

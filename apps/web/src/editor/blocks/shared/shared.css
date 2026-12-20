@@ -1,0 +1,67 @@
+.tp-emoji-picker {
+  width: 268px;
+}
+
+.tp-emoji-option {
+  font-size: 20px;
+  line-height: 30px;
+  width: 30px;
+  height: 30px;
+  text-align: center;
+  border-radius: 6px;
+}
+
+.tp-emoji-option:hover,
+.tp-emoji-option:focus-visible {
+  background: var(--tp-hover, rgba(0, 0, 0, 0.06));
+}
+
+.tp-muted-small {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
+  padding: 6px 2px;
+}
+
+/* Bars of small buttons that belong to a block (code, mermaid, files). Not part of the document text. */
+.tp-block-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+}
+
+.tp-block-bar button:focus-visible,
+.tp-block-card:focus-visible,
+.tp-block-card button:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
+/* A box for blocks without text of their own (bookmark, child pages, database, unknown). */
+.tp-block-card {
+  width: 100%;
+  border: 1px solid var(--tp-border, var(--mantine-color-default-border));
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--mantine-color-body);
+  min-width: 0;
+}
+
+.tp-block-card-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: var(--mantine-color-dimmed);
+  background: var(--tp-hover, rgba(0, 0, 0, 0.04));
+  border: 0;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: start;
+}
+
+.tp-block-card-empty:hover {
+  background: var(--tp-active, rgba(0, 0, 0, 0.08));
+}
