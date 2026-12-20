@@ -112,8 +112,16 @@ describe('permission cases: published sites', () => {
       const { site, files } = sites.get(start)!
       expect(files.has('index.html')).toBe(true)
       // The text of every page has a word of its own, and the title names the page: neither may be anywhere else.
-      const withText = PAGES.filter((key) => findWord(files, world.word(key)).length > 0)
-      expect(withText.sort()).toEqual([...ON_SITE[start]].sort())
+      const places = new Map(PAGES.map((key) => [key, findWord(files, world.word(key))] as const))
+      const withText = PAGES.filter((key) => places.get(key)!.length > 0)
+      // A failure names the files, with the text around the word.
+      const found = withText.map((key) => {
+        const path = places.get(key)![0]!
+        const content = files.get(path)!
+        const at = content.toLowerCase().indexOf(world.word(key).toLowerCase())
+        return `${key}: ${places.get(key)!.join(', ')}: ${JSON.stringify(content.slice(Math.max(0, at - 60), at + 60))}`
+      })
+      expect(withText.sort(), found.join('\n')).toEqual([...ON_SITE[start]].sort())
       const withTitle = PAGES.filter((key) =>
         [...files.values()].some((content) => new RegExp(`Page ${key.replace('.', '\\.')}(?![A-Za-z])`).test(content)),
       )

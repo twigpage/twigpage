@@ -117,10 +117,17 @@ export async function searchable(files: Map<string, string>): Promise<Map<string
   return out
 }
 
-/** Places of `word` in the output, for a readable failure. */
+/**
+ * Places of `word` in the output, for a readable failure. The sealed list of files is left out of the search: it is
+ * random letters that nobody without the key can read, and now and then they spell a short word.
+ */
 export function findWord(files: Map<string, string>, word: string): string[] {
   const lower = word.toLowerCase()
-  return [...files].filter(([, content]) => content.toLowerCase().includes(lower)).map(([path]) => path)
+  return [...files].filter(([, content]) => withoutSealed(content).toLowerCase().includes(lower)).map(([path]) => path)
+}
+
+function withoutSealed(content: string): string {
+  return content.replace(/"encrypted":"[A-Za-z0-9+/=]+"/, '"encrypted":""')
 }
 
 /**
