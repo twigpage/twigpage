@@ -15,6 +15,7 @@ import { useWhileOpen } from '../lib/gone.ts'
 import { Modal } from '../lib/Modal.tsx'
 import { notifyError } from '../lib/notify.ts'
 import { PeoplePicker, type Pick } from '../lib/PeoplePicker.tsx'
+import { PersonAvatar } from '../lib/PersonAvatar.tsx'
 import { absolutePageUrl } from '../lib/page-url.ts'
 import { type GrantDraft, grantChanges, isChanged, ROLE_ORDER, shareWarnings, subjectKey } from './grants.ts'
 import { PublishingInfo } from './PublishingInfo.tsx'
@@ -301,14 +302,13 @@ export function GrantRow({
   const label = nameOf(grant, t)
   return (
     <li className="tp-grant-row" data-testid="grant-row" data-name={label} data-changed={changed || undefined}>
-      <Avatar
-        size={28}
-        radius="xl"
-        color={kind === 'user' ? 'initials' : 'gray'}
-        name={kind === 'user' ? label : undefined}
-      >
-        {kind === 'everyone' ? <Globe size={15} /> : kind === 'group' ? <Users size={15} /> : null}
-      </Avatar>
+      {grant.subject.kind === 'user' ? (
+        <PersonAvatar user={{ id: grant.subject.id, name: label }} size={28} />
+      ) : (
+        <Avatar size={28} radius="xl" color="gray">
+          {kind === 'everyone' ? <Globe size={15} /> : <Users size={15} />}
+        </Avatar>
+      )}
       <div className="tp-grant-name">
         <Text fz="sm" lineClamp={2}>
           {label}

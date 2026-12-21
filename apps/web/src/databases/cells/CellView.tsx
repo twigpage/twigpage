@@ -1,4 +1,4 @@
-import { Avatar, Tooltip } from '@mantine/core'
+import { Tooltip } from '@mantine/core'
 import type { Color, Property, RollupValue } from '@twigpage/schema/api'
 import { Check, FileText, Paperclip } from 'lucide-react'
 import { memo } from 'react'
@@ -16,6 +16,7 @@ import {
   rollupText,
 } from '../model/values.ts'
 import '../databases.css'
+import { PersonAvatar } from '../../lib/PersonAvatar.tsx'
 
 export function OptionPill({ name, color, onRemove }: { name: string; color: Color; onRemove?: () => void }) {
   return (
@@ -49,10 +50,12 @@ export function StatusPill({ name, color }: { name: string; color: Color }) {
 }
 
 export function PersonChip({
+  id,
   name,
   avatarUrl,
   withName = true,
 }: {
+  id: string
   name: string
   avatarUrl: string | null
   withName?: boolean
@@ -60,15 +63,7 @@ export function PersonChip({
   return (
     <span className="tp-person">
       {/* Beside the name the picture says nothing new, so screen readers skip the initials. */}
-      <Avatar
-        src={avatarUrl}
-        size={18}
-        radius="xl"
-        name={name}
-        color="initials"
-        alt={withName ? '' : name}
-        aria-hidden={withName}
-      />
+      <PersonAvatar user={{ id, name, avatarUrl }} size={18} alt={withName ? '' : name} aria-hidden={withName} />
       {withName && <span className="tp-person-name">{name}</span>}
     </span>
   )
@@ -163,7 +158,12 @@ export const CellView = memo(function CellView({
           {asList(value).map((id) => {
             const user = refs.users[id]
             return (
-              <PersonChip key={id} name={user?.name ?? t('common.unknownUser')} avatarUrl={user?.avatarUrl ?? null} />
+              <PersonChip
+                key={id}
+                id={id}
+                name={user?.name ?? t('common.unknownUser')}
+                avatarUrl={user?.avatarUrl ?? null}
+              />
             )
           })}
         </span>
@@ -171,7 +171,13 @@ export const CellView = memo(function CellView({
     case 'created_by':
     case 'edited_by': {
       const user = refs.users[String(value)]
-      return <PersonChip name={user?.name ?? t('common.unknownUser')} avatarUrl={user?.avatarUrl ?? null} />
+      return (
+        <PersonChip
+          id={String(value)}
+          name={user?.name ?? t('common.unknownUser')}
+          avatarUrl={user?.avatarUrl ?? null}
+        />
+      )
     }
     case 'checkbox':
       return <CheckboxView checked={value === true} />

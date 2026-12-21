@@ -54,6 +54,7 @@ import { PropertyIcon } from '../properties/icons.tsx'
 import { PropertyMenu } from '../properties/PropertyMenu.tsx'
 import { useScreen } from '../screen.ts'
 import { fieldProp } from '../toolbar/FilterEditor.tsx'
+import { showWholeWhenCutOff } from './cut-off.ts'
 import { GroupLabel, groupChange, groupSpec, keyId, useGroupRefs, useGroups, useRowSets } from './groups.tsx'
 
 const ROW_HEIGHT = 34
@@ -78,8 +79,9 @@ interface Column {
 const DEFAULT_WIDTH: Partial<Record<Property['type'], number>> = {
   number: 120,
   checkbox: 96,
-  date: 170,
-  person: 180,
+  // Wide enough for a range of two dates and for two people with their names.
+  date: 220,
+  person: 220,
   select: 150,
   status: 150,
   multi_select: 210,
@@ -1023,7 +1025,7 @@ interface BodyRowProps {
 }
 
 const BodyRow = memo(function BodyRow(props: BodyRowProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { item, columns, gridRow, focusCol, editingField, stickyWidth, gutter } = props
   const { row, refs } = item
   const title = columns[0]!
@@ -1073,6 +1075,7 @@ const BodyRow = memo(function BodyRow(props: BodyRowProps) {
           data-in-range={inRange(0) || undefined}
           data-wrap={title.wrap || undefined}
           role="gridcell"
+          onMouseEnter={(e) => showWholeWhenCutOff(e.currentTarget, () => (titleEditing ? '' : row.title))}
           style={{ width: title.width, paddingLeft: 8 + item.depth * 20 }}
         >
           {item.expandable || item.depth > 0 ? (
@@ -1142,6 +1145,11 @@ const BodyRow = memo(function BodyRow(props: BodyRowProps) {
             data-readonly={!props.canEdit || !hasEditorOrToggle(prop) || undefined}
             role="gridcell"
             style={{ position: 'absolute', left: vc.start, width: vc.size, top: 0, bottom: 0 }}
+            onMouseEnter={(e) =>
+              showWholeWhenCutOff(e.currentTarget, () =>
+                editing ? '' : textOf(row.properties[prop.id], prop, { refs, language: i18n.language }),
+              )
+            }
           >
             <CellView prop={prop} value={row.properties[prop.id]} refs={refs} />
             {editing && (

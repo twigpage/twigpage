@@ -606,6 +606,23 @@ button.tp-color-dot {
   flex-wrap: nowrap;
   overflow: hidden;
 }
+/*
+ * Where chips are cut, they fade out: that reads as "there is more", a chip sliced in half reads as broken. The timeline
+ * only runs while there is something to scroll to, so a row of chips that fits is left alone. Browsers without scroll
+ * timelines keep the plain cut.
+ */
+@supports (animation-timeline: scroll()) {
+  .tp-td:not([data-wrap]) .tp-pills {
+    animation: tp-pills-cut linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes tp-pills-cut {
+  from,
+  to {
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
+}
 .tp-td:not([data-wrap]) .tp-pills > * {
   flex: none;
 }

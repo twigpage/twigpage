@@ -216,3 +216,52 @@ test('shows the rows of a long table at once after a jump', async ({ as }) => {
     expect(waited).toBeLessThan(1500)
   }
 })
+
+test('shows a range of dates in full, and what does not fit a narrow column on hover', async ({ as }) => {
+  const ada = await as('Ada Admin')
+  const space = await ada.api.createSpace(unique('Fit'))
+  const db = await createDatabase(ada, space.id, 'Fit')
+  await addRow(ada, space.id, db, 'Wide', {
+    Due: { start: '2030-01-05', end: '2030-01-20' },
+    Tags: ['Frontend', 'Backend', 'Docs'].map((name) => option(db, 'Tags', name)),
+    Owner: [ada.userId],
+  })
+  const { page } = ada
+  await openDatabase(page, db)
+  const cutOff = (cell: ReturnType<typeof cellAt>) =>
+    cell.evaluate((el) => [el, ...el.querySelectorAll('*')].some((part) => part.scrollWidth > part.clientWidth))
+
+  // The width a column starts with holds a range of two dates and a person with their name.
+  for (const col of [4, 5]) {
+    const cell = cellAt(page, 'Wide', col)
+    await expect(cell).toBeVisible()
+    expect(await cutOff(cell), `column ${col}`).toBe(false)
+    await cell.hover()
+    await expect(cell).not.toHaveAttribute('title', /./)
+  }
+  await expect(cellAt(page, 'Wide', 5)).toContainText('→')
+
+  // Made narrow, the cells cut their values: the whole value is the tooltip, and the row of chips fades out.
+  const columns = (db.views[0]!.config.columns as { field: string }[]).map((column) => ({
+    ...column,
+    width: [prop(db, 'Due').id, prop(db, 'Tags').id].includes(column.field) ? 90 : null,
+  }))
+  await call(ada, 'PATCH', `/views/${db.views[0]!.id}`, { config: { columns } })
+  await page.reload()
+  await expect(page.getByTestId('database')).toBeVisible()
+  const due = cellAt(page, 'Wide', 5)
+  await expect.poll(() => cutOff(due)).toBe(true)
+  await cellAt(page, 'Wide', 0).hover()
+  await due.hover()
+  await expect(due).toHaveAttribute('title', /→/)
+  const tags = cellAt(page, 'Wide', 3)
+  await tags.hover()
+  await expect(tags).toHaveAttribute('title', 'Frontend, Backend, Docs')
+  expect(await tags.locator('.tp-pills').evaluate((el) => getComputedStyle(el).maskImage)).toContain('gradient')
+  // A row of chips that fits is not faded.
+  expect(
+    await cellAt(page, 'Wide', 4)
+      .locator('.tp-pills')
+      .evaluate((el) => getComputedStyle(el).maskImage),
+  ).toBe('none')
+})

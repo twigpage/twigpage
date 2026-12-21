@@ -327,7 +327,8 @@
     "title": "Benachrichtigungen",
     "empty": "Du bist auf dem neuesten Stand.",
     "markAllRead": "Alle als gelesen markieren",
-    "unread": "In diesen Zeilen der Datei war nicht alles lesbar: {{lines}}",
+    "unread_one": "{{count}} ungelesene Benachrichtigung",
+    "unread_other": "{{count}} ungelesene Benachrichtigungen",
     "kinds": {
       "mention": "{{name}} hat dich erwähnt",
       "comment": "{{name}} hat kommentiert",

@@ -263,4 +263,29 @@ describe('summary, bulk changes, CSV and hostile input', () => {
       .executeTakeFirstOrThrow()
     expect(Number(count)).toBeGreaterThan(5)
   })
+
+  it('shows the group of the rows without a value only while it holds rows', async () => {
+    const board = await t.database('Board', [
+      { name: 'Kind', type: 'select', config: { options: [option('Small', 'smal'), option('Big', 'bigg')] } },
+    ])
+    const kind = board.properties.find((p) => p.name === 'Kind')!.id
+    const v = await t.owner.ok<View>('POST', `/databases/${board.id}/views`, {
+      name: 'Board',
+      type: 'board',
+      config: { groupBy: kind },
+    })
+    const groups = async () => (await t.summary(board.id, { viewId: v.id })).groups.map((g) => [g.key, g.count])
+    await t.row(board.id, 'a', { [kind]: 'smal' })
+    // An option without rows keeps its column, so that cards can be moved there. "No value" is no option.
+    expect(await groups()).toEqual([
+      ['smal', 1],
+      ['bigg', 0],
+    ])
+    await t.row(board.id, 'b', { [kind]: null })
+    expect(await groups()).toEqual([
+      ['smal', 1],
+      ['bigg', 0],
+      [null, 1],
+    ])
+  })
 })

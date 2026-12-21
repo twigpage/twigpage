@@ -327,7 +327,8 @@
     "title": "Notifications",
     "empty": "You are all caught up.",
     "markAllRead": "Mark all as read",
-    "unread": "Not everything could be read in these lines of the file: {{lines}}",
+    "unread_one": "{{count}} unread notification",
+    "unread_other": "{{count}} unread notifications",
     "kinds": {
       "mention": "{{name}} mentioned you",
       "comment": "{{name}} commented",

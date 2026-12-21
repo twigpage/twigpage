@@ -50,6 +50,19 @@
   caret-color: transparent;
 }
 
+/*
+ * The name at the caret of somebody who is writing right now (see `caretNames.ts`), with the look that the editor
+ * gives to the name at a caret that has just moved.
+ */
+.tp-editor .bn-collaboration-cursor__base[data-typing] .bn-collaboration-cursor__label {
+  top: -17px;
+  left: 0;
+  max-width: 20rem;
+  max-height: 1.1rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px 3px 3px 0;
+}
+
 @media (max-width: 640px) {
   .tp-editor .bn-editor {
     padding-inline: 12px;

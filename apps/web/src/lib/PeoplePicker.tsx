@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client.ts'
 import { keys } from '../api/queries.ts'
+import { PersonAvatar } from './PersonAvatar.tsx'
 import { useDebounced } from './useDebounced.ts'
 import { useEnter } from './useEnter.ts'
 
@@ -96,7 +97,7 @@ export function PeoplePicker({
               o.kind === 'user' ? (
                 <Combobox.Option value={o.user.id} key={o.user.id}>
                   <Group gap="sm" wrap="nowrap">
-                    <Avatar src={o.user.avatarUrl} size={24} radius="xl" name={o.user.name} color="initials" />
+                    <PersonAvatar user={o.user} size={24} />
                     <Text fz="sm">{o.user.name}</Text>
                     {o.user.kind === 'service' && (
                       <Text fz="xs" c="dimmed">

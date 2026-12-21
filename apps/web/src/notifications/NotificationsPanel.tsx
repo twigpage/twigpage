@@ -1,4 +1,4 @@
-import { Avatar, Button, Group, Loader, Popover, ScrollArea, Stack, Text, UnstyledButton } from '@mantine/core'
+import { Button, Group, Loader, Popover, ScrollArea, Stack, Text, UnstyledButton } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Notification, NotificationList } from '@twigpage/schema/api'
@@ -10,6 +10,7 @@ import { api } from '../api/client.ts'
 import { keys, queries } from '../api/queries.ts'
 import { notifyError } from '../lib/notify.ts'
 import { PageIcon } from '../lib/PageIcon.tsx'
+import { PersonAvatar } from '../lib/PersonAvatar.tsx'
 import { pagePath } from '../lib/page-url.ts'
 import { useTime } from '../lib/time.ts'
 import { PHONE_QUERY } from '../shell/Layout.tsx'
@@ -133,7 +134,7 @@ function NotificationItem({ item, onOpen }: { item: Notification; onOpen(): void
         else if (item.kind === 'publish_failed' || item.kind === 'publish_emptied') navigate('/admin/publishing')
       }}
     >
-      <Avatar src={item.author.user?.avatarUrl} size={28} radius="xl" name={name} color="initials" />
+      <PersonAvatar user={item.author.user} size={28} />
       <div className="tp-notification-body">
         <Text fz="sm" lh={1.35}>
           {t(`notifications.kinds.${item.kind}`, { name })}

@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import type { Database, PropertyLogEntry } from '@twigpage/schema/api'
 import { Bot } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { PersonAvatar } from '../../lib/PersonAvatar.tsx'
 import { useTime } from '../../lib/time.ts'
 import { dbApi } from '../api.ts'
 import { dbKeys } from '../data.ts'
@@ -50,13 +51,7 @@ export function ChangeLog({ pageId, database }: { pageId: string; database: Data
               <Bot size={13} />
             </Avatar>
           ) : (
-            <Avatar
-              size={22}
-              radius="xl"
-              src={entry.author.user?.avatarUrl}
-              name={entry.author.user?.name}
-              color="initials"
-            />
+            <PersonAvatar user={entry.author.user} size={22} />
           )}
           <div className="tp-log-text">
             <Text fz="sm">

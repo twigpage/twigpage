@@ -151,7 +151,7 @@ export function GroupLabel({
     case 'created_by':
     case 'edited_by': {
       const user = refs.users[groupKey]
-      return <PersonChip name={user?.name ?? '…'} avatarUrl={user?.avatarUrl ?? null} />
+      return <PersonChip id={groupKey} name={user?.name ?? '…'} avatarUrl={user?.avatarUrl ?? null} />
     }
     case 'relation':
       return <span className="tp-group-text">{refs.pages[groupKey]?.title || t('common.untitled')}</span>

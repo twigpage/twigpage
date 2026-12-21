@@ -18,6 +18,7 @@ import { ConnectionNotice } from './chrome/ConnectionNotice.tsx'
 import { EditorHeader } from './chrome/EditorHeader.tsx'
 import { EditorSkeleton } from './chrome/EditorSkeleton.tsx'
 import { useBlockLinks } from './chrome/useBlockLinks.ts'
+import { caretNames } from './collab/caretNames.ts'
 import type { PageConnection } from './collab/connection.ts'
 import { colorOf } from './collab/presence.ts'
 import { canType, isFinal } from './collab/status.ts'
@@ -160,6 +161,7 @@ export function EditableState({ editor, editable }: { editor: BrowserEditor; edi
 function createPageEditor(connection: PageConnection, setup: EditorSetup): BrowserEditor {
   const { extensions, options } = mergeParts(PARTS, setup)
   const { awareness } = connection.provider
+  const names = awareness ? caretNames(awareness, connection.doc) : null
   const dictionary = setup.language === 'de' ? germanDictionary : bnEn
   return BlockNoteEditor.create(
     withCollaboration({
@@ -174,6 +176,7 @@ function createPageEditor(connection: PageConnection, setup: EditorSetup): Brows
         quietRootExtension,
         longPageExtension,
         listRolesExtension(),
+        ...(names ? [names.extension] : []),
         ...extensions,
       ],
       // Replaced by `listRolesExtension`.
@@ -188,6 +191,7 @@ function createPageEditor(connection: PageConnection, setup: EditorSetup): Brows
           avatarUrl: setup.me.avatarUrl ?? '',
         },
         showCursorLabels: 'activity',
+        ...(names ? { renderCursor: names.renderCursor } : {}),
       },
     }),
   )

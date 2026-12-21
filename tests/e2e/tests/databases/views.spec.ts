@@ -77,6 +77,13 @@ test('creates, renames, duplicates, changes and deletes views', async ({ as }) =
   await page.getByTestId('confirm').click()
   await expect(page.getByTestId('view-tab')).toHaveCount(6)
 
+  // A click on another tab switches to it and opens nothing: the menu belongs to the tab that is already open.
+  const other = page.locator('[data-testid="view-tab"]:not([data-active])').first()
+  const otherName = (await other.textContent()) ?? ''
+  await other.click()
+  await expect(page.locator('[data-testid="view-tab"][data-active]')).toHaveText(otherName)
+  await expect(page.getByTestId('view-menu-rename')).toHaveCount(0)
+
   // Everything is stored: another person sees the same tabs.
   const saved = await call<Db>(ada, 'GET', `/databases/${db.id}`)
   expect(saved.views.map((v) => v.name)).toContain('Schedule')

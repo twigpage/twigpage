@@ -1,4 +1,4 @@
-import { Avatar, Button, CloseButton, Group, Select, Stack, Text } from '@mantine/core'
+import { Button, CloseButton, Group, Select, Stack, Text } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { type Page, roleAtLeast, type UserRef } from '@twigpage/schema/api'
 import { useState } from 'react'
@@ -10,6 +10,7 @@ import { useWhileOpen } from '../lib/gone.ts'
 import { Modal } from '../lib/Modal.tsx'
 import { notifyError, notifySuccess } from '../lib/notify.ts'
 import { PeoplePicker } from '../lib/PeoplePicker.tsx'
+import { PersonAvatar } from '../lib/PersonAvatar.tsx'
 import { useTime } from '../lib/time.ts'
 
 const DURATIONS = ['30', '90', '180', '365', 'forever'] as const
@@ -110,7 +111,7 @@ function VerificationForm({ page, onClose }: { page: Page; onClose(): void }) {
         {owner ? (
           <Group justify="space-between" className="tp-chip-row">
             <Group gap="sm">
-              <Avatar src={owner.avatarUrl} size={26} radius="xl" name={owner.name} color="initials" />
+              <PersonAvatar user={owner} size={26} />
               <Text fz="sm">{owner.name}</Text>
             </Group>
             {canEdit && <CloseButton size="sm" aria-label={t('common.remove')} onClick={() => setOwner(null)} />}

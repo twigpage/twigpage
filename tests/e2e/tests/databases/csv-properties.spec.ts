@@ -33,17 +33,25 @@ test('creates a database from a CSV file with fitting property types', async ({ 
     mimeType: 'text/csv',
     buffer: Buffer.from(CSV),
   })
+  // Creating, importing and opening take a while on a busy machine. Nothing below reads the page before the app has
+  // left the parent, and nothing is read only once that may still be on its way.
+  await page.waitForURL((url) => !url.pathname.endsWith(parent.id))
   await expect(page.getByTestId('database')).toBeVisible()
-  await expect(page.getByTestId('row')).toHaveCount(4)
+  await expect(page.getByTestId('row')).toHaveCount(4, { timeout: 30_000 })
   const id = shownPageId(page)
-  const db = await call<Db>(ada, 'GET', `/databases/${id}`)
-  expect(Object.fromEntries(db.properties.map((p) => [p.name, p.type]))).toEqual({
-    Amount: 'number',
-    Due: 'date',
-    Done: 'checkbox',
-    Kind: 'select',
-    Contact: 'email',
-  })
+  expect(id).not.toBe(parent.id)
+  await expect
+    .poll(async () => {
+      const db = await call<Db>(ada, 'GET', `/databases/${id}`)
+      return Object.fromEntries(db.properties.map((p) => [p.name, p.type]))
+    })
+    .toEqual({
+      Amount: 'number',
+      Due: 'date',
+      Done: 'checkbox',
+      Kind: 'select',
+      Contact: 'email',
+    })
   await expect(cellAt(page, 'Second import', 1)).toHaveText('12')
 })
 

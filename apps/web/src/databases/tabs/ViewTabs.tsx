@@ -255,7 +255,16 @@ function Tab({
   const style = { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition }
   if (renaming) return <RenameInput name={view.name} onDone={onRename} />
   return (
-    <Menu opened={menu} onChange={setMenu} position="bottom-start" withinPortal zIndex={410} width={220}>
+    <Menu
+      opened={menu}
+      // The target toggles the menu on every click. Only the tab that is already open may do that: a click on another
+      // tab switches to it and nothing more.
+      onChange={(opened) => setMenu(opened && active && canEdit)}
+      position="bottom-start"
+      withinPortal
+      zIndex={410}
+      width={220}
+    >
       <Menu.Target>
         <UnstyledButton
           ref={sortable.setNodeRef}

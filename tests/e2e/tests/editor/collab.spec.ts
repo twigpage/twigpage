@@ -81,6 +81,37 @@ test.describe('live editing', () => {
     await expect(b.getByTestId('presence').getByText('AA')).toBeVisible()
   })
 
+  test('shows the name of somebody at their caret for as long as they write', async ({ as }) => {
+    const ada = await as('Ada Admin')
+    const ben = await as('Ben Editor')
+    const { pageId } = await sharedPage(ada, [{ userId: ben.userId, role: 'edit' }], 'Names', 'First\n\nSecond')
+    const a = await openPage(ada, pageId)
+    const b = await openPage(ben, pageId)
+    await caretAtEnd(a, 0)
+    await caretAtEnd(b, 1)
+    const caret = editorOf(a).locator('.bn-collaboration-cursor__base')
+    await expect(caret).toHaveCount(1)
+    const label = caret.locator('.bn-collaboration-cursor__label')
+    await expect(label).toHaveText('Ben Editor')
+    const labelWidth = async () => (await label.boundingBox())?.width ?? 0
+
+    // Writing does not move a caret as the editor sees it, so the editor alone would show no name, or take it away
+    // after two seconds in the middle of the sentence.
+    const writing = b.keyboard.type(' and Ben goes on writing for quite a while, one word after the other', {
+      delay: 80,
+    })
+    await expect(caret).toHaveAttribute('data-typing')
+    await expect.poll(labelWidth).toBeGreaterThan(40)
+    await a.waitForTimeout(2500)
+    await expect(caret).toHaveAttribute('data-typing')
+    expect(await labelWidth()).toBeGreaterThan(40)
+    await writing
+    // Two seconds after the last letter the name makes room again.
+    await expect(caret).not.toHaveAttribute('data-typing', { timeout: 6000 })
+    await expect(caret).not.toHaveAttribute('data-active', { timeout: 6000 })
+    await expect.poll(labelWidth).toBeLessThan(10)
+  })
+
   test('undo takes back only the own changes', async ({ as }) => {
     const ada = await as('Ada Admin')
     const ben = await as('Ben Editor')

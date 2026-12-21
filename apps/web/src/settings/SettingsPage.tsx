@@ -1,7 +1,6 @@
 import {
   Alert,
   Anchor,
-  Avatar,
   Button,
   Checkbox,
   Group,
@@ -40,6 +39,7 @@ import { IconAction } from '../lib/IconAction.tsx'
 import { ListTable } from '../lib/ListTable.tsx'
 import { Modal } from '../lib/Modal.tsx'
 import { notifyError, notifySuccess } from '../lib/notify.ts'
+import { PersonAvatar } from '../lib/PersonAvatar.tsx'
 import { useTime } from '../lib/time.ts'
 import { PanelHeader, SectionLayout } from '../shell/SectionLayout.tsx'
 
@@ -131,7 +131,7 @@ function Profile() {
     <Stack gap="lg">
       <PanelHeader title={t('settings.profile')} description={t('settings.profileHint')} />
       <Group gap="md">
-        <Avatar src={me.user.avatarUrl} size={56} radius="xl" name={me.user.name} color="initials" />
+        <PersonAvatar user={me.user} size={56} />
         <div>
           <Text fw={600}>{me.user.name}</Text>
           <Text c="dimmed" fz="sm">

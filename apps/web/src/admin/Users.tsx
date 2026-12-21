@@ -1,4 +1,4 @@
-import { ActionIcon, Avatar, Badge, Group, Menu, Stack, Table, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Badge, Group, Menu, Stack, Table, Text, TextInput } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AdminUser } from '@twigpage/schema/api'
 import { LogOut, MoreHorizontal, Search, Shield, ShieldOff, UserCheck, UserX } from 'lucide-react'
@@ -9,6 +9,7 @@ import { keys } from '../api/queries.ts'
 import { useCurrentUser } from '../app/current-user.ts'
 import { ListTable } from '../lib/ListTable.tsx'
 import { notifyError, notifySuccess } from '../lib/notify.ts'
+import { PersonAvatar } from '../lib/PersonAvatar.tsx'
 import { useTime } from '../lib/time.ts'
 import { useDebounced } from '../lib/useDebounced.ts'
 import { PanelHeader } from '../shell/SectionLayout.tsx'
@@ -68,7 +69,7 @@ function UserRow({ user }: { user: AdminUser }) {
     <Table.Tr data-testid="admin-user" data-name={user.name}>
       <Table.Td>
         <Group gap="sm" wrap="nowrap">
-          <Avatar src={user.avatarUrl} size={30} radius="xl" name={user.name} color="initials" />
+          <PersonAvatar user={user} size={30} />
           <div style={{ minWidth: 0 }}>
             <Group gap={6} wrap="nowrap">
               <Text fz="sm" fw={500} c={user.disabled ? 'dimmed' : undefined}>

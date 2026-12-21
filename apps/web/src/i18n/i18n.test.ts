@@ -46,3 +46,35 @@ describe('translations', () => {
     expect([...empty(en), ...empty(de)]).toEqual([])
   })
 })
+
+/**
+ * What the code hands to a text has to be what the text asks for: a text that waits for `{{lines}}` and gets `count`
+ * shows its placeholder on the screen. Only calls with a literal key can be checked.
+ */
+describe('texts as the code uses them', () => {
+  const sources = import.meta.glob('../**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<
+    string,
+    string
+  >
+  const texts = interpolations(en)
+  /** The placeholders of a key, with those of its plural forms. Undefined: no such text. */
+  const placeholders = (key: string): string[] | undefined => {
+    const found = [key, `${key}_one`, `${key}_other`].flatMap((k) => (texts.has(k) ? [texts.get(k)!] : []))
+    return found.length ? [...new Set(found.flat())] : undefined
+  }
+
+  it('gets every placeholder it asks for', () => {
+    const wrong: string[] = []
+    for (const [file, source] of Object.entries(sources)) {
+      if (file.includes('.test.')) continue
+      for (const call of source.matchAll(/\bt\(\s*'([\w.]+)'\s*(?:,\s*\{([^}]*)\}\s*)?\)/g)) {
+        const [, key, given = ''] = call
+        const wanted = placeholders(key!)
+        if (!wanted) continue
+        const missing = wanted.filter((name) => !new RegExp(`\\b${name}\\b`).test(given))
+        if (missing.length) wrong.push(`${file}: ${key} needs ${missing.join(', ')}`)
+      }
+    }
+    expect(wrong).toEqual([])
+  })
+})

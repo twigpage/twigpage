@@ -29,13 +29,20 @@ First version:
   offline. An image that is selected stays selected, and no other one instead, when somebody else moves or changes it.
   A tab opened before an update no longer deletes blocks or text whose type or formatting it does not know. A change
   that nests blocks deeper than a page allows is refused with a notice, so no change can make a page impossible to
-  open.
+  open. The name of somebody else shows at their caret for as long as they write, and two seconds longer; before, it
+  came only when their caret moved or the mouse rested on it. A person has the same colour everywhere: at the caret,
+  in comments, in lists of people and in the cells of a database.
 - Version history with named versions, comparison and restore.
 - What somebody types is not lost without notice: text that could not be saved is offered for copying, also after a
   lost connection, a restored version or a change of somebody else. Lists such as permissions are never overwritten
   with an old state. The small window of a comment, a formula in a line or a cell that somebody writes in stays in
   view when others push its place out of the window; a click beside a formula keeps what was typed, Escape gives it up.
 - Databases with table, board, list, gallery, calendar and timeline; relations, rollups, sub-items, templates, CSV.
+  A board or a grouped table shows the group of the rows without a value only while there are such rows; the options
+  keep their columns when they are empty, unless empty groups are hidden. In a table, columns for dates and people
+  start wide enough for a range of two dates and for two names; a cell that cannot show all of its value shows it
+  when the mouse rests on it, and chips that do not fit fade out at the edge. A click on the tab of another view
+  switches to it; only the tab that is open shows its menu.
 - Full-text search in German and English; exact hits come before similar titles. A question whose words are not all
   on any page finds the pages with the words that say most, marked "Not all words found" with the missing words. Links
   to pages show in snippets as "↗" and the title, if the reader may see that page; a code is marked only where it is

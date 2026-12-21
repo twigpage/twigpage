@@ -40,6 +40,16 @@ async function inbox(address: string): Promise<Message[]> {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** The mails to an address once there are `count` of them. On a busy machine the job that sends them starts late. */
+async function arrived(address: string, count = 1): Promise<Message[]> {
+  let messages = await inbox(address)
+  for (let waited = 0; messages.length < count && waited < 15_000; waited += 250) {
+    await pause(250)
+    messages = await inbox(address)
+  }
+  return messages
+}
+
 describe('email', () => {
   let app: TestApp
   let actor: TestUser
@@ -91,7 +101,7 @@ describe('email', () => {
     })
     await notify({ kind: 'assigned', userIds: [bea.id, cora.id], pageId: row, excerpt: 'Salary review' })
     await later()
-    const text = async (who: { email: string }) => (await inbox(who.email))[0]!.text
+    const text = async (who: { email: string }) => (await arrived(who.email))[0]!.text
     expect(await text(cora)).toContain('Salary review')
     expect(await text(bea)).toContain('Shared row')
     expect(await text(bea)).not.toContain('Salary review')
@@ -107,7 +117,7 @@ describe('email', () => {
     await app.settle()
     expect(await inbox(bea.email)).toHaveLength(0)
     await later()
-    const messages = await inbox(bea.email)
+    const messages = await arrived(bea.email)
     expect(messages).toHaveLength(1)
     const [mail] = messages
     expect(mail!.subject).toBe('3 new notifications')
@@ -134,7 +144,7 @@ describe('email', () => {
     const pageId = await createPage(app, spaceId, { title: 'Übersicht' })
     await notify({ userIds: [dora.id], pageId, excerpt: 'Schau mal' })
     await later()
-    const [mail] = await inbox(dora.email)
+    const [mail] = await arrived(dora.email)
     expect(mail!.subject).toBe(`Ann ${run} hat dich in „Übersicht“ erwähnt`)
     expect(mail!.text).toContain('Einstellungen für Benachrichtigungen')
   })
@@ -193,12 +203,12 @@ describe('email', () => {
     await pause(2300)
     await notify({ userIds: [gil.id], pageId, excerpt: 'second', dedupeKey: newId() })
     await app.settle()
-    let messages = await inbox(gil.email)
+    let messages = await arrived(gil.email)
     expect(messages).toHaveLength(1)
     expect(messages[0]!.text).toContain('first')
     expect(messages[0]!.text).not.toContain('second')
     await later()
-    messages = await inbox(gil.email)
+    messages = await arrived(gil.email, 2)
     expect(messages).toHaveLength(2)
     expect(messages.map((m) => m.text).join()).toContain('second')
   })
@@ -222,7 +232,7 @@ describe('email', () => {
     await sweep(app.ctx)
     await pause(1200)
     await app.settle()
-    expect(await inbox(hal.email)).toHaveLength(1)
+    expect(await arrived(hal.email)).toHaveLength(1)
     expect(MAIL_JOB).toBe('mail.notifications')
   })
 

@@ -521,7 +521,10 @@ export async function summarize(db: Db, prepared: Prepared): Promise<DatabaseSum
   return summary
 }
 
-/** Options without rows still form a group, in the order of the options, unless empty groups are hidden. */
+/**
+ * Options without rows still form a group, in the order of the options, unless empty groups are hidden. The group of the
+ * rows without a value is no option: it is there only while it holds rows, as with every other kind of field.
+ */
 function withEmptyOptionGroups(
   field: Field,
   config: ViewConfig,
@@ -539,8 +542,8 @@ function withEmptyOptionGroups(
   })
   const ordered = keys.map((key) => found.get(key) ?? blank(key))
   const rest = groups.filter((group) => group.key !== null && !keys.includes(group.key))
-  const empty = found.get(null) ?? blank(null)
-  const all = [...ordered, ...rest, empty]
+  const withoutValue = found.get(null)
+  const all = [...ordered, ...rest, ...(withoutValue ? [withoutValue] : [])]
   return config.hideEmptyGroups ? all.filter((group) => group.count > 0) : all
 }
 

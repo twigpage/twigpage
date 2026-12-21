@@ -978,7 +978,7 @@ function PeopleEditor({ prop, row, refs, onChange, onClose }: EditorProps) {
       setQuery={setQuery}
       emptyText={t('share.searchNoResults')}
       onClose={onClose}
-      render={(user) => <PersonChip name={user.name} avatarUrl={user.avatarUrl} />}
+      render={(user) => <PersonChip id={user.id} name={user.name} avatarUrl={user.avatarUrl} />}
       onToggle={(user) => {
         const ref = {
           users: { [user.id]: { id: user.id, name: user.name, avatarUrl: user.avatarUrl, kind: 'person' as const } },
