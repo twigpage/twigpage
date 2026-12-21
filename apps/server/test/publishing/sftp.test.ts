@@ -164,9 +164,14 @@ describe('publishing over SFTP', () => {
   it('repeats a run that was cut off by a crash in the middle of an upload', async () => {
     const site = await sftpSite({}, '/srv/crash')
     // The first application dies while it uploads: its connections stall, and its database session ends.
+    // The relay stalls by itself: a fast machine finishes the upload between two looks from here.
+    let cut = false
+    net.stallWhen(() => {
+      cut = filesBelow('/srv/crash').length >= 8
+      return cut
+    })
     const first = t.publish().catch(() => {})
-    await until(() => filesBelow('/srv/crash').length >= 8, 20_000, 'a part of the upload')
-    net.stall()
+    await until(() => cut, 20_000, 'a part of the upload')
     const admin = new pg.Client({ connectionString: t.app.config.DATABASE_URL })
     await admin.connect()
     // Only this site's lock in this test's database: other test files run next to this one on the same server.

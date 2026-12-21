@@ -84,9 +84,17 @@ describe('email', () => {
   }
   const notify = (input: Omit<NotifyInput, 'kind'> & { kind?: NotifyInput['kind'] }) =>
     app.ctx.transaction(actor.actor, (tx) => app.ctx.notifications.notify(tx, { kind: 'mention', ...input }))
+  /**
+   * Waits until the mails for the notifications so far are due. The delay of their job counts from the moment it is
+   * queued, and that happens after the notification is written: on a busy machine noticeably later.
+   */
+  const due = async () => {
+    await app.ctx.bus.idle()
+    await pause(2300)
+  }
   /** Waits for the delay, then runs the jobs that are due. */
   const later = async () => {
-    await pause(2300)
+    await due()
     await app.settle()
   }
 
@@ -174,7 +182,7 @@ describe('email', () => {
     const finn = await person('Finn')
     const pageId = await createPage(app, spaceId, { title: 'Retry' })
     await notify({ userIds: [finn.id], pageId, excerpt: 'once' })
-    await pause(2300)
+    await due()
     const mail = app.ctx.mail
     const send = mail.send
     mail.send = async () => {
@@ -200,7 +208,7 @@ describe('email', () => {
     const gil = await person('Gil')
     const pageId = await createPage(app, spaceId, { title: 'Later' })
     await notify({ userIds: [gil.id], pageId, excerpt: 'first' })
-    await pause(2300)
+    await due()
     await notify({ userIds: [gil.id], pageId, excerpt: 'second', dedupeKey: newId() })
     await app.settle()
     let messages = await arrived(gil.email)

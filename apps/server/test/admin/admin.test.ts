@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { newId } from '../../src/core/ids.ts'
 import { createTestApp, type TestApp, type TestUser } from '../harness.ts'
 
@@ -313,6 +313,24 @@ describe('administration', () => {
       (e: { data: Record<string, unknown> }) => e.data.name,
     )
     expect(names).toEqual(['Looked up', 'Passed along', 'Looked up'])
+  })
+
+  it('lists what one request wrote in the order it was written, the newest first', async () => {
+    const group = await admin.ok('POST', '/admin/groups', { name: 'In order' })
+    // A clock that stands still: all entries are from the same millisecond, as on a fast machine.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      await app.ctx.transaction(admin.actor, async (tx) => {
+        for (let step = 1; step <= 20; step++)
+          await tx.audit('group.updated', { kind: 'group', id: group.id }, { step })
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+    const steps = (await admin.ok('GET', `/admin/audit?targetId=${group.id}`)).items.map(
+      (e: { data: Record<string, unknown> }) => e.data.step,
+    )
+    expect(steps).toEqual([...Array.from({ length: 20 }, (_, i) => 20 - i), undefined])
   })
 
   it('names the members and the owners of tokens', async () => {

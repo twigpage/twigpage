@@ -1,26 +1,37 @@
 import { createHash, randomBytes } from 'node:crypto'
 
-/** UUID version 7: sorted by time, which keeps indexes compact. */
-export function newId(now = Date.now()): string {
+const COUNTER = 4096
+let lastTime = 0
+let lastCount = 0
+
+/**
+ * UUID version 7: sorted by time, which keeps indexes compact. The ids of one process ascend, also within a millisecond:
+ * the 12 bits after the time count upwards from a random start (RFC 9562, 6.2, method 1), the other 62 bits are random.
+ * Rows without another sorting are listed by id, so what one request writes is listed in the order it was written.
+ */
+export function newId(): string {
   const b = randomBytes(16)
-  b.writeUIntBE(now, 0, 6)
-  b[6] = (b[6]! & 0x0f) | 0x70
+  const start = ((b[6]! & 0x07) << 8) | b[7]!
+  const now = Date.now()
+  if (now > lastTime) {
+    lastTime = now
+    lastCount = start
+  } else if (++lastCount === COUNTER) {
+    // More ids in one millisecond than the counter holds: go on in the next one. The clock catches up.
+    lastTime += 1
+    lastCount = start
+  }
+  b.writeUIntBE(lastTime, 0, 6)
+  b[6] = 0x70 | (lastCount >> 8)
+  b[7] = lastCount & 0xff
   b[8] = (b[8]! & 0x3f) | 0x80
   const h = b.toString('hex')
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
-const COUNTER = 4096
-
-/**
- * Ids in ascending order, for things that are created together: rows without another sorting are listed by id. Two ids
- * of `newId` from the same millisecond come in any order. Here the first random bits after the time count upwards.
- */
-export function newIds(count: number, now = Date.now()): string[] {
-  return Array.from({ length: count }, (_, i) => {
-    const id = newId(now + Math.floor(i / COUNTER))
-    return `${id.slice(0, 15)}${(i % COUNTER).toString(16).padStart(3, '0')}${id.slice(18)}`
-  })
+/** Ids in ascending order, for things that are created together. */
+export function newIds(count: number): string[] {
+  return Array.from({ length: count }, () => newId())
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i

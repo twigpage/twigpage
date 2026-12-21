@@ -53,7 +53,8 @@ First version:
   addresses are kept as long as the entries (see [docs/operation.md](docs/operation.md)). Every entry keeps the name
   of what it is about as it was then, pages by their title, so it still says what it was about after a rename or a
   deletion; details such as the names in a list of permissions or the name before a rename show below the entry.
-  Moving a page to the trash and restoring it, and creating and changing a space, are recorded too.
+  Moving a page to the trash and restoring it, and creating and changing a space, are recorded too. What one action
+  writes is listed in the order it happened.
 - Sign-in through OpenID Connect; groups from the provider.
 - HTTP API, MCP server for agents, service accounts, webhooks. Agents can read only the headings of a long page with the
   size of each section, then only the section they need. They can add at the end of a heading's section, also named by

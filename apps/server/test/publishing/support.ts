@@ -140,6 +140,11 @@ export interface Relay {
   online(): void
   /** Stop passing data on the connections open now, as a dead network would. New connections work. */
   stall(): void
+  /**
+   * Stall as soon as the check holds. It is looked at before every piece of data, so nothing gets through between the
+   * moment it holds and the stall, however fast the machine is.
+   */
+  stallWhen(check: () => boolean): void
   close(): Promise<void>
 }
 
@@ -147,6 +152,10 @@ export async function relay(targetPort: number): Promise<Relay> {
   let up = true
   const stalled = new Set<Socket>()
   const sockets = new Set<Socket>()
+  let stallNow: (() => boolean) | null = null
+  const stall = () => {
+    for (const socket of sockets) stalled.add(socket)
+  }
   const server: Server = createServer((client) => {
     if (!up) {
       client.destroy()
@@ -158,6 +167,10 @@ export async function relay(targetPort: number): Promise<Relay> {
     upstream.connect(targetPort, '127.0.0.1')
     const pass = (from: Socket, to: Socket) =>
       from.on('data', (chunk) => {
+        if (stallNow?.()) {
+          stallNow = null
+          stall()
+        }
         if (!stalled.has(from)) to.write(chunk)
       })
     pass(client, upstream)
@@ -185,8 +198,9 @@ export async function relay(targetPort: number): Promise<Relay> {
     online() {
       up = true
     },
-    stall() {
-      for (const socket of sockets) stalled.add(socket)
+    stall,
+    stallWhen(check) {
+      stallNow = check
     },
     async close() {
       for (const socket of sockets) socket.destroy()
