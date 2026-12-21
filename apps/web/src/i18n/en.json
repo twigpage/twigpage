@@ -821,7 +821,7 @@
       "filesDeleted_one": "{{count}} file removed",
       "filesDeleted_other": "{{count}} files removed"
     },
-    "auditIntro": "Who changed permissions, people and connections.",
+    "auditIntro": "Who changed people, permissions, spaces and connections, and who deleted or restored pages.",
     "auditOpenPage": "Open page",
     "auditGroups": {
       "people": "People and access tokens",

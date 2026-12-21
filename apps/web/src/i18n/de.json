@@ -821,7 +821,7 @@
       "filesDeleted_one": "{{count}} Datei gelöscht",
       "filesDeleted_other": "{{count}} Dateien gelöscht"
     },
-    "auditIntro": "Wer Berechtigungen, Personen und Verbindungen geändert hat.",
+    "auditIntro": "Wer Personen, Berechtigungen, Bereiche und Verbindungen geändert und wer Seiten gelöscht oder wiederhergestellt hat.",
     "auditOpenPage": "Seite öffnen",
     "auditGroups": {
       "people": "Personen und Zugriffstoken",
