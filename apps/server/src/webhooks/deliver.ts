@@ -133,7 +133,8 @@ export async function attempt(ctx: AppContext, job: DeliverJob): Promise<void> {
           action: 'webhook.disabled',
           target_kind: 'webhook',
           target_id: hook.id,
-          data: JSON.stringify({ error }),
+          // The name, like every entry has it; never the address, whose path may carry a secret.
+          data: JSON.stringify({ error, name: hook.name }),
         })
         .execute()
     return hook ?? null

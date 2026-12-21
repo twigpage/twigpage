@@ -261,24 +261,86 @@ describe('administration', () => {
     expect(spaceGrants.map((g) => g.subject_id)).toEqual([person.id])
   })
 
-  it('names the targets in the audit log, also after they are gone, but never pages', async () => {
+  it('names the targets in the audit log as they were at the time, also after they are gone', async () => {
     const group = await admin.ok('POST', '/admin/groups', { name: 'Audit names' })
     await admin.ok('PATCH', `/admin/groups/${group.id}`, { name: 'Audit names, changed' })
-    const names = async () =>
+    const entries = async () =>
       (await admin.ok('GET', `/admin/audit?targetId=${group.id}`)).items.map(
-        (e: { action: string; targetName: string | null }) => [e.action, e.targetName],
+        (e: { action: string; targetName: string | null; data: Record<string, unknown> }) => [
+          e.action,
+          e.targetName,
+          e.data.oldName ?? null,
+        ],
       )
-    expect(await names()).toEqual([
-      ['group.updated', 'Audit names, changed'],
-      ['group.created', 'Audit names, changed'],
+    expect(await entries()).toEqual([
+      ['group.updated', 'Audit names, changed', 'Audit names'],
+      ['group.created', 'Audit names', null],
     ])
+    await admin.ok('PATCH', `/admin/groups/${group.id}`, { name: 'Audit names, last' })
     await admin.ok('DELETE', `/admin/groups/${group.id}`)
-    expect((await names())[0]).toEqual(['group.deleted', 'Audit names, changed'])
+    expect((await entries()).slice(0, 2)).toEqual([
+      ['group.deleted', 'Audit names, last', null],
+      ['group.updated', 'Audit names, last', 'Audit names, changed'],
+    ])
+    // Pages are named by their title.
     const pages = (await admin.ok('GET', '/admin/audit?limit=200')).items.filter(
       (e: { targetKind: string | null }) => e.targetKind === 'page',
     )
     expect(pages.length).toBeGreaterThan(0)
-    for (const entry of pages) expect(entry.targetName).toBeNull()
+    for (const entry of pages) expect(entry.targetName).toBe('Page')
+  })
+
+  it('looks up the current name only for entries that have none stored', async () => {
+    const group = await admin.ok('POST', '/admin/groups', { name: 'Old entry' })
+    // Entries from before names were stored.
+    await app.ctx.db
+      .updateTable('audit_log')
+      .set({ data: JSON.stringify({ externalId: null }) })
+      .where('target_id', '=', group.id)
+      .execute()
+    await app.ctx.db.updateTable('groups').set({ name: 'Old entry, renamed' }).where('id', '=', group.id).execute()
+    const [entry] = (await admin.ok('GET', `/admin/audit?targetId=${group.id}`)).items
+    expect(entry.targetName).toBe('Old entry, renamed')
+  })
+
+  it('keeps a name the caller passes instead of looking it up', async () => {
+    const group = await admin.ok('POST', '/admin/groups', { name: 'Looked up' })
+    await app.ctx.transaction(admin.actor, (tx) =>
+      tx.audit('group.updated', { kind: 'group', id: group.id }, { name: 'Passed along' }),
+    )
+    await app.ctx.transaction(admin.actor, (tx) => tx.audit('group.updated', { kind: 'group', id: group.id }))
+    const names = (await admin.ok('GET', `/admin/audit?targetId=${group.id}`)).items.map(
+      (e: { data: Record<string, unknown> }) => e.data.name,
+    )
+    expect(names).toEqual(['Looked up', 'Passed along', 'Looked up'])
+  })
+
+  it('names the members and the owners of tokens', async () => {
+    const group = await admin.ok('POST', '/admin/groups', { name: 'Members by name' })
+    await admin.ok('PUT', `/admin/groups/${group.id}/members/${person.id}`)
+    await admin.ok('DELETE', `/admin/groups/${group.id}/members/${person.id}`)
+    const members = (await admin.ok('GET', `/admin/audit?targetId=${group.id}`)).items
+    expect(members[0]).toMatchObject({
+      action: 'group.member_removed',
+      data: { userId: person.id, userName: person.name, source: 'manual', name: 'Members by name' },
+    })
+    expect(members[1]).toMatchObject({
+      action: 'group.member_added',
+      data: { userId: person.id, userName: person.name },
+    })
+    const service = await admin.ok('POST', '/admin/service-accounts', { name: 'Audit robot' })
+    const token = await admin.ok('POST', `/admin/users/${service.id}/tokens`, {
+      name: 'Audit key',
+      scope: 'read',
+      expiresInDays: 30,
+    })
+    await admin.ok('DELETE', `/admin/users/${service.id}/tokens/${token.id}`)
+    const tokens = (await admin.ok('GET', `/admin/audit?targetId=${token.id}`)).items
+    expect(tokens.map((e: { action: string }) => e.action)).toEqual(['token.revoked', 'token.created'])
+    for (const entry of tokens) {
+      expect(entry).toMatchObject({ targetName: 'Audit key', data: { userId: service.id, userName: 'Audit robot' } })
+      expect(JSON.stringify(entry.data)).not.toContain(token.token)
+    }
   })
 
   it('pages through the audit log with filters', async () => {

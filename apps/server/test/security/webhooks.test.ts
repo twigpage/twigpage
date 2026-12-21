@@ -46,6 +46,24 @@ describe('webhooks', () => {
     expect(text).toContain('127.0.0.1')
   })
 
+  it('names a webhook in the audit log, also after it is deleted, but never with its address', async () => {
+    const created = await hook(owner, `${receiver.url}/token-abc123?key=secret-value`)
+    await owner.ok('DELETE', `/webhooks/${created.id}`)
+    const entries = await app.ctx.db
+      .selectFrom('audit_log')
+      .select(['action', 'data'])
+      .where('target_id', '=', created.id)
+      .orderBy('id')
+      .execute()
+    expect(entries.map((entry) => [entry.action, entry.data.name])).toEqual([
+      ['webhook.created', 'Hook'],
+      ['webhook.deleted', 'Hook'],
+    ])
+    const text = JSON.stringify(entries)
+    expect(text).not.toContain('token-abc123')
+    expect(text).not.toContain('secret-value')
+  })
+
   it('does not send a waiting delivery after the owner was disabled', async () => {
     await hook(reader)
     await page('Quarterly numbers')

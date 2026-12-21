@@ -3,6 +3,7 @@ import type { PublishRun, PublishSite, PublishTarget, SavePublishSite, UpdatePub
 import { sql } from 'kysely'
 import type { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
+import { nameOf } from '../core/audit-names.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest, notFound } from '../core/errors.ts'
 import { newId } from '../core/ids.ts'
@@ -179,10 +180,11 @@ function configOf(settings: SaveInput): SiteConfig {
   return result
 }
 
-/** What the audit log keeps of a site: its settings without any key. */
-const auditView = (name: string, rootPageId: string, config: SiteConfig, enabled: boolean) => ({
+/** What the audit log keeps of a site: its settings without any key, and the title of its start page. */
+const auditView = async (tx: Tx, name: string, rootPageId: string, config: SiteConfig, enabled: boolean) => ({
   name,
   rootPageId,
+  rootPageTitle: await nameOf(tx.db, 'page', rootPageId),
   enabled,
   ...config,
 })
@@ -214,7 +216,7 @@ export async function createSite(ctx: AppContext, actor: Actor, input: SaveInput
     await tx.audit(
       'publish.site_created',
       { kind: 'publish_site', id },
-      auditView(input.name, input.rootPageId, config, input.enabled),
+      await auditView(tx, input.name, input.rootPageId, config, input.enabled),
     )
     return row
   })
@@ -283,7 +285,7 @@ export async function updateSite(
       'publish.site_changed',
       { kind: 'publish_site', id: siteId },
       {
-        ...auditView(merged.name, merged.rootPageId, config, merged.enabled),
+        ...(await auditView(tx, merged.name, merged.rootPageId, config, merged.enabled)),
         keyChanged: key !== null,
         ...(moved ? { oldTarget: before.target, removeOldFiles: removeOldFiles ?? true } : {}),
       },

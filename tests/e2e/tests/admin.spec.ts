@@ -109,6 +109,21 @@ test('writes the audit log in plain words and filters it', async ({ as }) => {
   await expect(entries.filter({ hasText: group.name })).toBeVisible()
 })
 
+test('names a page in the audit log by its title after it was moved to the trash', async ({ as }) => {
+  const ada = await as('Ada Admin')
+  const space = await ada.api.createSpace(unique('Trash log'))
+  const trashed = await ada.api.createPage(space.id, unique('Old minutes'))
+  await ada.api.call('DELETE', `/pages/${trashed.id}`)
+  const { page } = ada
+  await page.goto('/admin/audit')
+  await page.getByTestId('audit-filter').click()
+  await page.getByRole('option', { name: 'Moved a page to the trash' }).click()
+  const entry = page.getByTestId('audit-entry').filter({ hasText: trashed.title })
+  await expect(entry).toContainText('Moved a page to the trash')
+  await expect(entry.getByRole('link', { name: trashed.title })).toBeVisible()
+  await expect(entry.getByTestId('audit-details')).toContainText(`Space: ${space.name}`)
+})
+
 test('lets only administrators give themselves access to a hidden page, without telling what is there', async ({
   as,
 }) => {

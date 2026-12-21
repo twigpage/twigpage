@@ -73,7 +73,10 @@ export const AuditEntry = z.object({
   action: z.string(),
   targetKind: z.string().nullable(),
   targetId: z.string().nullable(),
-  /** Name of the user, group, space, webhook, token or site. Null for pages: their titles may be hidden from the reader. */
+  /**
+   * Name of the user, group, space, webhook, token or site, or title of the page, as it was when the entry was written.
+   * Entries from before names were stored show the current name. Null if there is none.
+   */
   targetName: z.string().nullable(),
   data: z.record(z.string(), z.unknown()),
   /**

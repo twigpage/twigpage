@@ -159,6 +159,7 @@ export const spaceRoutes: Routes = (api, ctx) => {
         })
         .returning(['id', 'name', 'icon', 'description', sql<string>`language::text`.as('language')])
         .executeTakeFirstOrThrow()
+      await tx.audit('space.created', { kind: 'space', id }, { name: row.name })
       await setSpaceGrants(tx, id, grants)
       await tx.emit('space.changed', { spaceId: id })
       return toSpace(row, 'full')
@@ -183,12 +184,21 @@ export const spaceRoutes: Routes = (api, ctx) => {
         if (Object.keys(changes).length > 0) {
           const before = await tx.db
             .selectFrom('spaces')
-            .select(sql<string>`language::text`.as('language'))
+            .select(['name', 'icon', 'description', sql<string>`language::text`.as('language')])
             .where('id', '=', id)
             .executeTakeFirstOrThrow()
           await tx.db.updateTable('spaces').set(changes).where('id', '=', id).execute()
           if (language !== undefined && language !== before.language) await rebuildLanguage(ctx, tx, { spaceId: id })
           await tx.emit('space.changed', { spaceId: id })
+          const fields = Object.entries(changes)
+            .filter(([key, value]) => before[key as keyof typeof before] !== value)
+            .map(([key]) => key)
+          if (fields.length > 0)
+            await tx.audit(
+              'space.updated',
+              { kind: 'space', id },
+              { fields, ...(fields.includes('name') ? { name, oldName: before.name } : {}) },
+            )
         }
         const row = await tx.db
           .selectFrom('spaces')

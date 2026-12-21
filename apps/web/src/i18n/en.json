@@ -719,6 +719,8 @@
         "revoked": "Revoked an access token"
       },
       "space": {
+        "created": "Created a space",
+        "updated": "Changed a space",
         "access_changed": "Changed who can open a space",
         "deleted": "Deleted a space",
         "restored": "Restored a space",
@@ -728,6 +730,8 @@
         "access_changed": "Changed who can open a page",
         "access_inherited": "Removed the own permissions of a page",
         "version_restored": "Restored a version of a page",
+        "deleted": "Moved a page to the trash",
+        "restored": "Restored a page from the trash",
         "purged": "Deleted a page permanently"
       },
       "admin": {
@@ -753,6 +757,69 @@
         "started": "Started an import",
         "cancelled": "Cancelled an import"
       }
+    },
+    "auditDetails": {
+      "before": "Before: “{{name}}”",
+      "renamed": "“{{from}}” → “{{to}}”",
+      "pages_one": "{{count}} page in all",
+      "pages_other": "{{count}} pages in all",
+      "pagesInSpace_one": "{{count}} page",
+      "pagesInSpace_other": "{{count}} pages",
+      "space": "Space: {{name}}",
+      "kinds": {
+        "database": "Database"
+      },
+      "sessions_one": "{{count}} session ended",
+      "sessions_other": "{{count}} sessions ended",
+      "tokens_one": "{{count}} token revoked",
+      "tokens_other": "{{count}} tokens revoked",
+      "grant": "{{name}}: {{role}}",
+      "noGrants": "No access rules",
+      "grantsRemoved_one": "{{count}} access rule removed",
+      "grantsRemoved_other": "{{count}} access rules removed",
+      "unknownUser": "Unknown person",
+      "unknownGroup": "Unknown group",
+      "user": "User: {{name}}",
+      "scope": "Permission: {{scope}}",
+      "byConfiguration": "By configuration",
+      "externalId": "Group in the sign-in provider: {{id}}",
+      "noExternalId": "No group in the sign-in provider any more",
+      "memberSource": {
+        "manual": "Had been added by hand",
+        "provider": "Came from the sign-in provider"
+      },
+      "importSource": "Source: {{source}}",
+      "error": "Error: {{error}}",
+      "origin": "Address: {{origin}}",
+      "events": "Events: {{events}}",
+      "fields": "Changed: {{fields}}",
+      "fieldNames": {
+        "name": "name",
+        "url": "address",
+        "events": "events",
+        "scopeId": "limit",
+        "enabled": "on or off",
+        "icon": "icon",
+        "description": "description",
+        "language": "search language"
+      },
+      "version": "Version of {{date}}",
+      "versionNamed": "Version “{{name}}” of {{date}}",
+      "versionName": "Version “{{name}}”",
+      "rootPage": "Start page: {{title}}",
+      "baseUrl": "Web address: {{url}}",
+      "target": "Target: {{target}}",
+      "oldTarget": "Earlier target: {{target}}",
+      "filesLeftAt": "Files left at: {{targets}}",
+      "publishingOn": "Publishing on",
+      "publishingOff": "Publishing off",
+      "keyChanged": "New key",
+      "oldFilesRemoved": "Files at the earlier target are removed",
+      "oldFilesKept": "Files at the earlier target stay",
+      "filesRemoved": "Files removed from the target",
+      "filesKept": "Files left online",
+      "filesDeleted_one": "{{count}} file removed",
+      "filesDeleted_other": "{{count}} files removed"
     },
     "auditIntro": "Who changed permissions, people and connections.",
     "auditOpenPage": "Open page",

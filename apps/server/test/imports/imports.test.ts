@@ -174,6 +174,17 @@ describe('an import through the server', () => {
     expect(notifications).toEqual([])
   })
 
+  it('records the start with the source and the name of the target space, but not the token', async () => {
+    const entry = await s.app.ctx.db
+      .selectFrom('audit_log')
+      .select('data')
+      .where('action', '=', 'import.started')
+      .where('target_id', '=', first.id)
+      .executeTakeFirstOrThrow()
+    expect(entry.data).toEqual({ source: s.source, spaceId: s.spaceId, space: 'Space' })
+    expect(JSON.stringify(entry.data)).not.toContain(s.fake.token)
+  })
+
   it('lists runs for administrators only', async () => {
     const list = (await s.admin.ok('GET', '/admin/imports')) as ImportRun[]
     expect(list.map((r) => r.id)).toContain(first.id)

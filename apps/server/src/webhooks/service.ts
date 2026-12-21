@@ -206,9 +206,9 @@ export async function updateWebhook(
 export async function deleteWebhook(ctx: AppContext, actor: Actor, id: string): Promise<void> {
   requireWrite(actor)
   await ctx.transaction(actor, async (tx) => {
-    await findWebhook(tx.db, actor, id, true)
+    const { name } = await findWebhook(tx.db, actor, id, true)
     await tx.db.deleteFrom('webhooks').where('id', '=', id).execute()
-    await tx.audit('webhook.deleted', { kind: 'webhook', id })
+    await tx.audit('webhook.deleted', { kind: 'webhook', id }, { name })
   })
 }
 

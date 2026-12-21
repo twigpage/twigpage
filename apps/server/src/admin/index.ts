@@ -18,6 +18,7 @@ import {
 } from '@twigpage/schema/api'
 import { z } from 'zod'
 import { issueToken, listTokens, revokeToken } from '../auth/sessions.ts'
+import { nameOf } from '../core/audit-names.ts'
 import { notFound } from '../core/errors.ts'
 import type { Api, Routes } from '../core/routes.ts'
 import { requireAdmin } from '../permissions/index.ts'
@@ -86,11 +87,16 @@ export const routes: Routes = async (api, ctx) => {
       async (request, reply) => {
         await requireServiceAccount(db, request.params.id)
         const created = await issueToken(db, request.actor, request.params.id, request.body)
-        await ctx.transaction(request.actor, (tx) =>
+        await ctx.transaction(request.actor, async (tx) =>
           tx.audit(
             'token.created',
             { kind: 'token', id: created.id },
-            { userId: request.params.id, name: created.name, scope: created.scope },
+            {
+              userId: request.params.id,
+              userName: await nameOf(tx.db, 'user', request.params.id),
+              name: created.name,
+              scope: created.scope,
+            },
           ),
         )
         return reply.status(201).send(created)
@@ -105,7 +111,11 @@ export const routes: Routes = async (api, ctx) => {
         const name = await revokeToken(db, userId, tokenId)
         if (name === null) throw notFound('Token')
         await ctx.transaction(request.actor, async (tx) => {
-          await tx.audit('token.revoked', { kind: 'token', id: tokenId }, { userId, name })
+          await tx.audit(
+            'token.revoked',
+            { kind: 'token', id: tokenId },
+            { userId, userName: await nameOf(tx.db, 'user', userId), name },
+          )
           await tx.emit('access.changed', { targetIds: [], userIds: [userId] })
         })
         return ok

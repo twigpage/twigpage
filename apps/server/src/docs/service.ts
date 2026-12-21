@@ -409,7 +409,15 @@ export class Docs implements DocService {
           parentId: page.parent_id,
           fields: ['title', 'icon'],
         })
-        await tx.audit('page.version_restored', { kind: 'page', id: pageId }, { versionId })
+        await tx.audit(
+          'page.version_restored',
+          { kind: 'page', id: pageId },
+          {
+            versionId,
+            versionAt: version.created_at.toISOString(),
+            ...(version.name ? { versionName: version.name } : {}),
+          },
+        )
       })
     })
   }

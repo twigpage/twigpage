@@ -22,6 +22,7 @@ import * as client from 'openid-client'
 import { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
 import { clientAddress } from '../core/address.ts'
+import { nameOf } from '../core/audit-names.ts'
 import { AppError, notFound } from '../core/errors.ts'
 import { randomToken, sha256 } from '../core/ids.ts'
 import { removeOldKeys } from '../core/repeated.ts'
@@ -313,11 +314,16 @@ export const routes: Routes = (api, ctx) => {
   )
   api.post('/me/tokens', { schema: { body: CreateToken, response: { 201: CreatedToken } } }, async (request, reply) => {
     const created = await issueToken(db, request.actor, request.actor.userId!, request.body)
-    await ctx.transaction(request.actor, (tx) =>
+    await ctx.transaction(request.actor, async (tx) =>
       tx.audit(
         'token.created',
         { kind: 'token', id: created.id },
-        { userId: request.actor.userId, name: created.name, scope: created.scope },
+        {
+          userId: request.actor.userId,
+          userName: await nameOf(tx.db, 'user', request.actor.userId!),
+          name: created.name,
+          scope: created.scope,
+        },
       ),
     )
     return reply.status(201).send(created)
@@ -326,8 +332,12 @@ export const routes: Routes = (api, ctx) => {
     requireWrite(request.actor)
     const name = await revokeToken(db, request.actor.userId!, request.params.id)
     if (name === null) throw notFound('Token')
-    await ctx.transaction(request.actor, (tx) =>
-      tx.audit('token.revoked', { kind: 'token', id: request.params.id }, { userId: request.actor.userId, name }),
+    await ctx.transaction(request.actor, async (tx) =>
+      tx.audit(
+        'token.revoked',
+        { kind: 'token', id: request.params.id },
+        { userId: request.actor.userId, userName: await nameOf(tx.db, 'user', request.actor.userId!), name },
+      ),
     )
     return { ok: true as const }
   })

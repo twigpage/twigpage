@@ -167,7 +167,7 @@ same transaction.
 - A version also keeps the property values of a database row as a record. Restoring changes content, title and icon;
   properties are put right through the property log, which holds every old value.
 - Versions are kept without limit. Administrators can permanently delete a page with all versions, files and log
-  entries. The audit log records that it happened, without the content.
+  entries. The audit log records that it happened, with the title of the page, without the content.
 - A deleted space is hidden with all its pages. Administrators restore it as it was, or delete it permanently like a
   page.
 

@@ -1,5 +1,6 @@
 import type { AuditEntry, Grant } from '@twigpage/schema/api'
 import type { Actor } from '../core/actor.ts'
+import { currentNames } from '../core/audit-names.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest, notFound } from '../core/errors.ts'
 import type { Db } from '../db/index.ts'
@@ -74,30 +75,6 @@ export async function grantSelfAccess(ctx: AppContext, actor: Actor, targetId: s
   })
 }
 
-/** Tables whose names may be shown in the audit log. Page titles are content, so pages are not here. */
-const NAMED_TARGETS = {
-  user: 'users',
-  group: 'groups',
-  space: 'spaces',
-  webhook: 'webhooks',
-  token: 'api_tokens',
-  publish_site: 'publish_sites',
-} as const
-
-async function targetNames(
-  db: Db,
-  rows: { target_kind: string | null; target_id: string | null }[],
-): Promise<Map<string, string>> {
-  const names = new Map<string, string>()
-  for (const [kind, table] of Object.entries(NAMED_TARGETS)) {
-    const ids = [...new Set(rows.flatMap((row) => (row.target_kind === kind && row.target_id ? [row.target_id] : [])))]
-    if (!ids.length) continue
-    const found = await db.selectFrom(table).select(['id', 'name']).where('id', 'in', ids).execute()
-    for (const row of found) names.set(row.id, row.name)
-  }
-  return names
-}
-
 /** Audit entries, newest first. Ids are time-ordered (UUID v7), so the id alone is a stable cursor. */
 export async function listAudit(
   db: Db,
@@ -136,7 +113,12 @@ export async function listAudit(
   if (query.targetId) select = select.where('audit_log.target_id', '=', query.targetId)
   const rows = await select.execute()
   const page = rows.slice(0, query.limit)
-  const names = await targetNames(db, page)
+  // Entries store the name at the time. Older ones do not: for them the name is looked up now.
+  const storedName = (row: (typeof page)[number]) => (typeof row.data.name === 'string' ? row.data.name : null)
+  const names = await currentNames(
+    db,
+    page.filter((row) => storedName(row) === null).map((row) => ({ kind: row.target_kind, id: row.target_id })),
+  )
   const items = page.map((row) => ({
     id: row.id,
     at: row.at.toISOString(),
@@ -147,8 +129,7 @@ export async function listAudit(
     action: row.action,
     targetKind: row.target_kind,
     targetId: row.target_id,
-    // What is gone from its table is still named by the entry that recorded it.
-    targetName: names.get(row.target_id ?? '') ?? (typeof row.data.name === 'string' ? row.data.name : null),
+    targetName: storedName(row) ?? names.get(row.target_id ?? '') ?? null,
     data: row.data,
     ip: row.ip,
   }))

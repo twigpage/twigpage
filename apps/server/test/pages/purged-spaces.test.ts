@@ -87,7 +87,9 @@ describe('a space that is deleted for good', () => {
       .execute()
     await cleanUpFiles(t.app.ctx, new Date(Date.now() + 1000 * 86_400_000))
     await rebuildWords(t.app.ctx.db)
-    expect(await tablesWith([w.word])).toEqual([])
+    // The audit log names pages by their title, so that it says what was deleted. It keeps no content.
+    expect(await tablesWith([w.word])).toEqual(['public.audit_log'])
+    expect(await tablesWith([`Content ${w.word}`, `Value ${w.word}`, `Comment ${w.word}`])).toEqual([])
 
     // Only ids are left: in what happened, and in the page and the database outside that pointed into the space.
     const gone = [w.spaceId, ...ids.filter((id) => id !== w.ids.file)]

@@ -10,6 +10,7 @@ import { ListTable } from '../lib/ListTable.tsx'
 import { pagePath } from '../lib/page-url.ts'
 import { useTime } from '../lib/time.ts'
 import { PanelHeader } from '../shell/SectionLayout.tsx'
+import { auditDetails } from './auditDetails.ts'
 import { QueryState } from './common.tsx'
 
 /** Everything the server records, grouped for the filter. The texts are in `admin.auditActions`. */
@@ -32,6 +33,8 @@ export const AUDIT_ACTIONS = {
     'token.revoked',
   ],
   content: [
+    'space.created',
+    'space.updated',
     'space.access_changed',
     'space.deleted',
     'space.restored',
@@ -39,6 +42,8 @@ export const AUDIT_ACTIONS = {
     'page.access_changed',
     'page.access_inherited',
     'page.version_restored',
+    'page.deleted',
+    'page.restored',
     'page.purged',
     'admin.access_granted',
     'admin.access_override',
@@ -101,13 +106,15 @@ export function AuditLog() {
                 t('admin.auditIp'),
                 t('admin.auditTime'),
               ]}
-              widths={['25%', '25%', '16%', '14%', '20%']}
+              widths={['36%', '20%', '14%', '12%', '18%']}
             >
               {data.pages
                 .flatMap((p) => p.items)
                 .map((entry) => (
                   <Table.Tr key={entry.id} data-testid="audit-entry">
-                    <Table.Td>{actionText(entry.action)}</Table.Td>
+                    <Table.Td>
+                      <Details entry={entry} text={actionText(entry.action)} />
+                    </Table.Td>
                     <Table.Td>
                       <Target entry={entry} />
                     </Table.Td>
@@ -142,13 +149,30 @@ export function AuditLog() {
   )
 }
 
+/** The action, and below it what the entry recorded, in plain words. */
+function Details({ entry, text }: { entry: AuditEntry; text: string }) {
+  const { t } = useTranslation()
+  const time = useTime()
+  const details = auditDetails(entry, t, (value) => time.date(value, true))
+  return (
+    <>
+      <Text fz="sm">{text}</Text>
+      {details.length > 0 && (
+        <Text fz="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }} data-testid="audit-details">
+          {details.join(' · ')}
+        </Text>
+      )}
+    </>
+  )
+}
+
 function Target({ entry }: { entry: AuditEntry }) {
   const { t } = useTranslation()
-  // The server keeps page titles out of the log, because they may be hidden from administrators.
+  // Pages are named by their title at the time; older entries have none. A page deleted for good has nothing to open.
   if (entry.targetKind === 'page' && entry.targetId && entry.action !== 'page.purged') {
     return (
       <Anchor component={Link} to={pagePath(entry.targetId, null)} fz="sm">
-        {t('admin.auditOpenPage')}
+        {entry.targetName ?? t('admin.auditOpenPage')}
       </Anchor>
     )
   }

@@ -11,6 +11,7 @@ import {
 import { sql } from 'kysely'
 import type { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
+import { nameOf } from '../core/audit-names.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest, conflict, forbidden, notFound } from '../core/errors.ts'
 import { newId, newIds } from '../core/ids.ts'
@@ -429,6 +430,17 @@ export async function trashPage(tx: Tx, ctx: AppContext, pageId: string): Promis
     .where(among('id', ids))
     .execute()
   await tx.emit('page.deleted', { pageId, spaceId: page.space_id, parentId: page.parent_id, pageIds: ids })
+  await tx.audit(
+    'page.deleted',
+    { kind: 'page', id: pageId },
+    {
+      name: page.title,
+      kind: page.kind,
+      pages: ids.length,
+      spaceId: page.space_id,
+      space: await nameOf(db, 'space', page.space_id),
+    },
+  )
   tx.afterCommit(() => void disconnect(ctx, ids, 'deleted'))
   return ids
 }
@@ -489,13 +501,23 @@ export async function restorePage(tx: Tx, pageId: string): Promise<string[]> {
     parentId: restored.parent_id,
     pageIds: ids,
   })
+  await tx.audit(
+    'page.restored',
+    { kind: 'page', id: pageId },
+    {
+      name: restored.title,
+      pages: ids.length,
+      spaceId: restored.space_id,
+      space: await nameOf(db, 'space', restored.space_id),
+    },
+  )
   return ids
 }
 
 /**
  * Deletes a page from the trash for good, with everything below it: versions, comments and the property log go with
  * the rows; files go to another page that uses them, or wait for the clean-up. The audit log keeps that it happened,
- * without content.
+ * with the page's title, but without its content.
  */
 export async function purgePage(tx: Tx, ctx: AppContext, pageId: string): Promise<string[]> {
   const { db, actor } = tx
@@ -519,9 +541,15 @@ export async function purgePage(tx: Tx, ctx: AppContext, pageId: string): Promis
   if (live) throw conflict('A page below this one is not in the trash.')
   const site = await db.selectFrom('publish_sites').select('id').where(among('root_page_id', ids)).executeTakeFirst()
   if (site) throw conflict('The page is the start page of a published site. Remove the site first.')
+  const space = await nameOf(db, 'space', page.space_id)
   await removePages(tx, ctx, ids)
   ctx.files.adopt(tx)
-  await tx.audit('page.purged', { kind: 'page', id: pageId }, { pages: ids.length, spaceId: page.space_id })
+  // The page is gone by now, so its title comes from the row read above.
+  await tx.audit(
+    'page.purged',
+    { kind: 'page', id: pageId },
+    { name: page.title, kind: page.kind, pages: ids.length, spaceId: page.space_id, space },
+  )
   tx.afterCommit(() => void disconnect(ctx, ids, 'deleted'))
   return ids
 }

@@ -123,7 +123,9 @@ describe('deleted spaces', () => {
     await remove(w)
     await t.app.settle()
     const after = await Promise.all(people.map((user) => everything(user, w)))
-    for (const answers of after) expect(naming(answers, w.word)).toEqual([])
+    for (const answers of after.slice(0, 2)) expect(naming(answers, w.word)).toEqual([])
+    // The audit log names pages by their title, for administrators only.
+    expect(naming(after[2]!, w.word)).toEqual(['/admin/audit'])
     expect(naming(after[0]!, w.name)).toEqual([])
     expect(naming(after[1]!, w.name)).toEqual([])
     // Only administrators learn the name, and only here.

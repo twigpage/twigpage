@@ -149,7 +149,7 @@ them when the app is back. Stop the whole stack with `docker compose stop`.
 - Only administrators delete a page from the trash for good; full access to the page is not enough. They need no access
   to the page for it, which helps when a page must go that they may not read (`DELETE /api/v1/pages/<id>/permanently`).
   The page, everything below it, all versions, comments and log entries leave the database at once. The audit log
-  records who did it, without the content.
+  records who did it and the title of the page, but no content.
 - Files of pages and spaces that were deleted for good are removed from storage after `FILE_RETENTION_DAYS`. This
   waiting period protects restores of older backups. If you must remove a file at once, an administrator deletes it in
   the app and you remove the object from the bucket by hand with an S3 client.
@@ -173,6 +173,20 @@ The bucket must belong to one installation alone: files of another one in the sa
 If more objects look lost than not, the app removes nothing and writes a warning to the log.
 
 The trash, deleted spaces, old versions and the audit log are kept until somebody deletes them.
+
+## The audit log
+
+**Administration > Audit log** lists who changed people, groups, access tokens, permissions, spaces, pages in the trash,
+webhooks, websites and imports. Every entry keeps the name of what it is about as it was at that moment: the name of
+the person, group, space, webhook, token or website, and the title of a page. So an entry still says what it was about
+when that was renamed or deleted later. Entries also keep the names of the people and groups in a list of permissions,
+the space of a page, the name before a rename and similar details, which the list shows below each entry. Entries
+written before an update that brought this keep only ids; for them the list shows today's name, if there still is one.
+
+Page titles are therefore visible to administrators in the audit log, also titles of pages they may not open, and they
+stay there after the page was deleted for good. The content of pages is never recorded, nor keys and secrets; of a
+webhook's address only the scheme and host are kept, because paths and queries often carry the receiver's secret.
+Reading a page, signing in, exports and ordinary edits are not recorded.
 
 Every entry of the audit log holds the address the request came from (IPv4 or IPv6), next to who did what and when.
 Such addresses are personal data, and they stay as long as the entry: decide how long you may keep them, and delete

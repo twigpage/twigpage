@@ -151,6 +151,32 @@ describe('page tree', () => {
     expect(await t.level(t.owner, parent.id)).toEqual(['TrashChild', 'TrashEarly'])
   })
 
+  it('records moving to the trash and restoring in the audit log, with title, count and space', async () => {
+    const page = await t.page('Audited page')
+    await t.page('Audited child', page.id)
+    await t.owner.ok('DELETE', `/pages/${page.id}`)
+    await t.app.ctx.db.updateTable('pages').set({ title: 'Renamed in the trash' }).where('id', '=', page.id).execute()
+    await t.owner.ok('POST', `/pages/${page.id}/restore`)
+    const audit = await t.app.ctx.db
+      .selectFrom('audit_log')
+      .select(['action', 'actor_id', 'data'])
+      .where('target_id', '=', page.id)
+      .orderBy('id')
+      .execute()
+    expect(audit).toEqual([
+      {
+        action: 'page.deleted',
+        actor_id: t.owner.id,
+        data: { name: 'Audited page', kind: 'page', pages: 2, spaceId: t.spaceId, space: 'Space' },
+      },
+      {
+        action: 'page.restored',
+        actor_id: t.owner.id,
+        data: { name: 'Renamed in the trash', pages: 2, spaceId: t.spaceId, space: 'Space' },
+      },
+    ])
+  })
+
   it('restores to the top level when the parent is gone', async () => {
     const parent = await t.page('GoneParent')
     const child = await t.page('GoneChild', parent.id)
@@ -164,7 +190,7 @@ describe('page tree', () => {
     expect(notInTrash.status).toBe(400)
   })
 
-  it('deletes pages for good only from the trash and keeps no content in the audit log', async () => {
+  it('deletes pages for good only from the trash and keeps their title, but no content, in the audit log', async () => {
     const page = await t.page('Purge me', null, { markdown: 'secret text' })
     const below = await t.page('Below', page.id)
     const admin = await t.app.user('Administrator', { admin: true })
@@ -191,9 +217,14 @@ describe('page tree', () => {
       .selectFrom('audit_log')
       .select(['action', 'data'])
       .where('target_id', '=', page.id)
-      .executeTakeFirstOrThrow()
-    expect(audit.action).toBe('page.purged')
-    expect(JSON.stringify(audit.data)).not.toContain('Purge me')
+      .orderBy('id')
+      .execute()
+    expect(audit.map((entry) => entry.action)).toEqual(['page.deleted', 'page.purged'])
+    // The title says what was deleted, also when the page is gone.
+    expect(audit[1]!.data).toEqual({ name: 'Purge me', kind: 'page', pages: 2, spaceId: t.spaceId, space: 'Space' })
+    expect(JSON.stringify(audit)).not.toContain('secret text')
+    const listed = await admin.ok('GET', `/admin/audit?targetId=${page.id}`)
+    expect(listed.items.map((entry: { targetName: string }) => entry.targetName)).toEqual(['Purge me', 'Purge me'])
     expect((await t.owner.request('GET', `/pages/${page.id}`)).status).toBe(404)
   })
 

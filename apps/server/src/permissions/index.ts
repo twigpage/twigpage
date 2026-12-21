@@ -1,6 +1,7 @@
 import { type Grant, ROLES, type Role, roleAtLeast } from '@twigpage/schema/api'
 import { type RawBuilder, sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
+import { grantsWithNames } from '../core/audit-names.ts'
 import { badRequest, forbidden, notFound } from '../core/errors.ts'
 import type { Tx } from '../core/transaction.ts'
 import type { Db, PageRow } from '../db/index.ts'
@@ -252,7 +253,11 @@ export async function setSpaceGrants(tx: Tx, spaceId: string, grants: readonly G
   // Without a lock the lists of two people who save at the same time would be mixed.
   await lockTree(tx.db)
   await writeGrants(tx, spaceId, grants)
-  await tx.audit('space.access_changed', { kind: 'space', id: spaceId }, { grants })
+  await tx.audit(
+    'space.access_changed',
+    { kind: 'space', id: spaceId },
+    { grants: await grantsWithNames(tx.db, grants) },
+  )
   await tx.emit('access.changed', { targetIds: [spaceId], userIds: null })
 }
 
@@ -271,7 +276,7 @@ export async function setPageGrants(tx: Tx, pageId: string, grants: readonly Gra
     await tx.db.updateTable('pages').set({ restricted: true }).where('id', '=', pageId).execute()
     await refreshAccessRoots(tx.db, pageId)
   }
-  await tx.audit('page.access_changed', { kind: 'page', id: pageId }, { grants })
+  await tx.audit('page.access_changed', { kind: 'page', id: pageId }, { grants: await grantsWithNames(tx.db, grants) })
   await tx.emit('access.changed', { targetIds: [pageId, page.access_root], userIds: null })
 }
 
@@ -328,10 +333,13 @@ export async function takeGrantsOf(tx: Tx, pageId: string, from: string): Promis
     'page.access_changed',
     { kind: 'page', id: pageId },
     {
-      grants: grants.map(({ subject_kind, subject_id, role }) => ({
-        subject: subject_id ? { kind: subject_kind, id: subject_id } : { kind: subject_kind },
-        role,
-      })),
+      grants: await grantsWithNames(
+        tx.db,
+        grants.map(({ subject_kind, subject_id, role }) => ({
+          subject: subject_id ? { kind: subject_kind, id: subject_id } : { kind: subject_kind },
+          role,
+        })),
+      ),
     },
   )
   await tx.emit('access.changed', { targetIds: [pageId, from], userIds: null })

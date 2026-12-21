@@ -183,6 +183,19 @@ describe('docs saving and versions', () => {
     expect(before.title).toBe('Second title')
     const page = await app.ctx.db.selectFrom('pages').select('title').where('id', '=', pageId).executeTakeFirstOrThrow()
     expect(page.title).toBe('First title')
+    // The audit entry says which version it was, with the title the page got back.
+    const recorded = await app.ctx.db
+      .selectFrom('audit_log')
+      .select('data')
+      .where('action', '=', 'page.version_restored')
+      .where('target_id', '=', pageId)
+      .executeTakeFirstOrThrow()
+    expect(recorded.data).toEqual({
+      versionId: named.id,
+      versionAt: named.createdAt,
+      versionName: 'Start',
+      name: 'First title',
+    })
 
     const renamed = await owner.ok('PATCH', `/versions/${named.id}`, { name: 'Renamed' })
     expect(renamed.name).toBe('Renamed')

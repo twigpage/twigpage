@@ -2,6 +2,7 @@ import { sql } from 'kysely'
 import type { Logger } from 'pino'
 import type { Db } from '../db/index.ts'
 import type { Actor } from './actor.ts'
+import { nameOf } from './audit-names.ts'
 import { type DomainEvent, type DomainEvents, type EventBus, type EventType, TRANSIENT } from './events.ts'
 import { chunks } from './lists.ts'
 
@@ -15,7 +16,10 @@ export interface Tx {
   emitMany<T extends EventType>(type: T, list: readonly DomainEvents[T][]): Promise<void>
   /** Runs after a successful commit. An error is only logged, because the change is made. */
   afterCommit(fn: () => void): void
-  /** Writes to the audit log. */
+  /**
+   * Writes to the audit log. Without a `name` in `data`, the target's current name is stored with the entry, so that it
+   * still says what it was about when the target is renamed or gone. After a deletion, pass the name yourself.
+   */
   audit(action: string, target: { kind: string; id: string } | null, data?: Record<string, unknown>): Promise<void>
 }
 
@@ -109,6 +113,7 @@ export function transactionRunner(
           callbacks.push(callback)
         },
         async audit(action, target, data = {}) {
+          const name = target && data.name === undefined ? await nameOf(trx, target.kind, target.id) : null
           await trx
             .insertInto('audit_log')
             .values({
@@ -118,7 +123,7 @@ export function transactionRunner(
               action,
               target_kind: target?.kind ?? null,
               target_id: target?.id ?? null,
-              data: JSON.stringify(data),
+              data: JSON.stringify(name === null ? data : { ...data, name }),
               ip: actor.ip ?? null,
             })
             .execute()

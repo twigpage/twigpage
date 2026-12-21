@@ -1,6 +1,7 @@
 import type { Group, GroupMember } from '@twigpage/schema/api'
 import { sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
+import { nameOf } from '../core/audit-names.ts'
 import type { AppContext } from '../core/context.ts'
 import { conflict, notFound } from '../core/errors.ts'
 import { newId } from '../core/ids.ts'
@@ -88,7 +89,11 @@ export async function updateGroup(
       if (input.externalId !== undefined) set.external_id = input.externalId || null
       if (Object.keys(set).length === 0) return
       await tx.db.updateTable('groups').set(set).where('id', '=', groupId).execute()
-      await tx.audit('group.updated', { kind: 'group', id: groupId }, { ...input })
+      await tx.audit(
+        'group.updated',
+        { kind: 'group', id: groupId },
+        { ...input, ...(set.name !== undefined && set.name !== group.name ? { oldName: group.name } : {}) },
+      )
     }),
   )
   return getGroup(ctx.db, groupId)
@@ -185,7 +190,7 @@ export async function addMember(ctx: AppContext, actor: Actor, groupId: string, 
       .forKeyShare()
       .executeTakeFirst()
     if (!group) throw notFound('Group')
-    const user = await tx.db.selectFrom('users').select('id').where('id', '=', userId).executeTakeFirst()
+    const user = await tx.db.selectFrom('users').select(['id', 'name']).where('id', '=', userId).executeTakeFirst()
     if (!user) throw notFound('User')
     const before = await tx.db
       .selectFrom('group_members')
@@ -199,7 +204,7 @@ export async function addMember(ctx: AppContext, actor: Actor, groupId: string, 
       .values({ group_id: groupId, user_id: userId, source: 'manual' })
       .onConflict((oc) => oc.columns(['group_id', 'user_id']).doUpdateSet({ source: 'manual' }))
       .execute()
-    await tx.audit('group.member_added', { kind: 'group', id: groupId }, { userId })
+    await tx.audit('group.member_added', { kind: 'group', id: groupId }, { userId, userName: user.name })
     if (!before) await tx.emit('access.changed', { targetIds: [groupId], userIds: [userId] })
   })
 }
@@ -213,7 +218,11 @@ export async function removeMember(ctx: AppContext, actor: Actor, groupId: strin
       .returning('source')
       .executeTakeFirst()
     if (!removed) throw notFound('Member')
-    await tx.audit('group.member_removed', { kind: 'group', id: groupId }, { userId, source: removed.source })
+    await tx.audit(
+      'group.member_removed',
+      { kind: 'group', id: groupId },
+      { userId, userName: await nameOf(tx.db, 'user', userId), source: removed.source },
+    )
     await tx.emit('access.changed', { targetIds: [groupId], userIds: [userId] })
   })
 }

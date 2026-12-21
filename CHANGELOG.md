@@ -50,7 +50,10 @@ First version:
 - Printing and saving as PDF from the browser, for single pages.
 - The audit log names for every entry the IP address the request came from and the time to the second. Behind a
   reverse proxy set `TRUST_PROXY`, or every entry names the proxy. What the server does by itself has no address. The
-  addresses are kept as long as the entries (see [docs/operation.md](docs/operation.md)).
+  addresses are kept as long as the entries (see [docs/operation.md](docs/operation.md)). Every entry keeps the name
+  of what it is about as it was then, pages by their title, so it still says what it was about after a rename or a
+  deletion; details such as the names in a list of permissions or the name before a rename show below the entry.
+  Moving a page to the trash and restoring it, and creating and changing a space, are recorded too.
 - Sign-in through OpenID Connect; groups from the provider.
 - HTTP API, MCP server for agents, service accounts, webhooks. Agents can read only the headings of a long page with the
   size of each section, then only the section they need. They can add at the end of a heading's section, also named by

@@ -162,6 +162,11 @@ describe('publishing sites', () => {
       'publish.site_changed',
       'publish.site_deleted',
     ])
+    expect(entries.map((e) => [e.data.name, e.data.rootPageTitle])).toEqual([
+      ['Audited', 'Handbook'],
+      ['Audited twice', 'Handbook'],
+      ['Audited twice', undefined],
+    ])
     expect(JSON.stringify(entries)).not.toMatch(/PRIVATE KEY/)
   })
 

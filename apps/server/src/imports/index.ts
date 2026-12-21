@@ -1,6 +1,7 @@
 import { loadImporter } from '@twigpage/importers'
 import { Id, ImportRun, StartImport } from '@twigpage/schema/api'
 import { z } from 'zod'
+import { nameOf } from '../core/audit-names.ts'
 import { badRequest, notFound } from '../core/errors.ts'
 import { newId } from '../core/ids.ts'
 import type { Api, Routes } from '../core/routes.ts'
@@ -73,7 +74,11 @@ export const routes: Routes = async (api, ctx) => {
             })
             .returningAll()
             .executeTakeFirstOrThrow()
-          await tx.audit('import.started', { kind: 'import', id }, { source: input.source, spaceId: input.spaceId })
+          await tx.audit(
+            'import.started',
+            { kind: 'import', id },
+            { source: input.source, spaceId: input.spaceId, space: await nameOf(tx.db, 'space', input.spaceId) },
+          )
           await ctx.jobs.enqueue(RUN_JOB, { runId: id }, { tx, key: `import:${id}` })
           return created
         })

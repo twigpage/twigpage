@@ -399,6 +399,14 @@ describe('failing receivers', () => {
     expect(shown.enabled).toBe(false)
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({ to: 'owner@example.com', subject: 'Webhook "Hook" was disabled' })
+    const recorded = await app.ctx.db
+      .selectFrom('audit_log')
+      .select(['actor_id', 'data'])
+      .where('action', '=', 'webhook.disabled')
+      .where('target_id', '=', hook.id)
+      .executeTakeFirstOrThrow()
+    expect(recorded).toMatchObject({ actor_id: null, data: { name: 'Hook' } })
+    expect(Object.keys(recorded.data).sort()).toEqual(['error', 'name'])
 
     // Disabled: new events are not delivered, and a retry is refused until it is enabled again.
     receiver.received.length = 0

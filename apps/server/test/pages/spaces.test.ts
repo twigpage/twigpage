@@ -32,6 +32,69 @@ describe('spaces', () => {
     expect((await admin.request('POST', '/spaces', { name: 'X', language: 'klingon' })).status).toBe(400)
   })
 
+  it('records creating and changing a space in the audit log, with the names at the time', async () => {
+    const space = await admin.ok<Space>('POST', '/spaces', {
+      name: 'Audited space',
+      grants: [{ subject: { kind: 'user', id: member.id }, role: 'view' }],
+    })
+    // The same values again change nothing, and are not recorded.
+    await admin.ok('PATCH', `/spaces/${space.id}`, { name: 'Audited space' })
+    await admin.ok('PATCH', `/spaces/${space.id}`, { description: 'About it' })
+    await admin.ok('PATCH', `/spaces/${space.id}`, { name: 'Audited space, renamed', description: 'About it' })
+    const audit = await t.app.ctx.db
+      .selectFrom('audit_log')
+      .select(['action', 'data'])
+      .where('target_id', '=', space.id)
+      .orderBy('id')
+      .execute()
+    expect(audit).toEqual([
+      { action: 'space.created', data: { name: 'Audited space' } },
+      {
+        action: 'space.access_changed',
+        data: {
+          grants: [
+            { subject: { kind: 'user', id: admin.id }, role: 'full', name: 'Admin' },
+            { subject: { kind: 'user', id: member.id }, role: 'view', name: 'Member' },
+          ],
+          name: 'Audited space',
+        },
+      },
+      { action: 'space.updated', data: { fields: ['description'], name: 'Audited space' } },
+      {
+        action: 'space.updated',
+        data: { fields: ['name'], name: 'Audited space, renamed', oldName: 'Audited space' },
+      },
+    ])
+  })
+
+  it('names the users and groups of grants in the audit log, and keeps everyone without a name', async () => {
+    const group = await t.app.group('Readers of the audit')
+    // A space of its own: everyone sees the page.
+    const spaceId = await t.app.space({ [t.owner.id]: 'full' }, 'Grants in the audit')
+    const page = await t.page('Granted page', null, { spaceId })
+    await t.owner.ok('PUT', `/pages/${page.id}/grants`, {
+      grants: [
+        { subject: { kind: 'user', id: t.owner.id }, role: 'full' },
+        { subject: { kind: 'group', id: group }, role: 'edit' },
+        { subject: { kind: 'everyone' }, role: 'view' },
+      ],
+    })
+    const entry = await t.app.ctx.db
+      .selectFrom('audit_log')
+      .select('data')
+      .where('action', '=', 'page.access_changed')
+      .where('target_id', '=', page.id)
+      .executeTakeFirstOrThrow()
+    expect(entry.data).toEqual({
+      name: 'Granted page',
+      grants: [
+        { subject: { kind: 'user', id: t.owner.id }, role: 'full', name: 'Owner' },
+        { subject: { kind: 'group', id: group }, role: 'edit', name: 'Readers of the audit' },
+        { subject: { kind: 'everyone' }, role: 'view' },
+      ],
+    })
+  })
+
   it('accepts known search languages and refuses unknown ones, when creating and when changing a space', async () => {
     const german = await admin.ok<Space>('POST', '/spaces', { name: 'Handbuch', language: 'german' })
     expect(german.language).toBe('german')

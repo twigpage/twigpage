@@ -719,6 +719,8 @@
         "revoked": "Zugriffstoken widerrufen"
       },
       "space": {
+        "created": "Bereich angelegt",
+        "updated": "Bereich geändert",
         "access_changed": "Zugriff auf Bereich geändert",
         "deleted": "Bereich gelöscht",
         "restored": "Bereich wiederhergestellt",
@@ -728,6 +730,8 @@
         "access_changed": "Zugriff auf Seite geändert",
         "access_inherited": "Eigene Berechtigungen einer Seite entfernt",
         "version_restored": "Version einer Seite wiederhergestellt",
+        "deleted": "Seite in den Papierkorb verschoben",
+        "restored": "Seite aus dem Papierkorb wiederhergestellt",
         "purged": "Seite endgültig gelöscht"
       },
       "admin": {
@@ -753,6 +757,69 @@
         "started": "Import gestartet",
         "cancelled": "Import abgebrochen"
       }
+    },
+    "auditDetails": {
+      "before": "Vorher: „{{name}}“",
+      "renamed": "„{{from}}“ → „{{to}}“",
+      "pages_one": "{{count}} Seite insgesamt",
+      "pages_other": "{{count}} Seiten insgesamt",
+      "pagesInSpace_one": "{{count}} Seite",
+      "pagesInSpace_other": "{{count}} Seiten",
+      "space": "Bereich: {{name}}",
+      "kinds": {
+        "database": "Datenbank"
+      },
+      "sessions_one": "{{count}} Sitzung beendet",
+      "sessions_other": "{{count}} Sitzungen beendet",
+      "tokens_one": "{{count}} Zugriffstoken widerrufen",
+      "tokens_other": "{{count}} Zugriffstoken widerrufen",
+      "grant": "{{name}}: {{role}}",
+      "noGrants": "Keine Berechtigungen",
+      "grantsRemoved_one": "{{count}} Berechtigung entfernt",
+      "grantsRemoved_other": "{{count}} Berechtigungen entfernt",
+      "unknownUser": "Unbekannte Person",
+      "unknownGroup": "Unbekannte Gruppe",
+      "user": "Person: {{name}}",
+      "scope": "Berechtigung: {{scope}}",
+      "byConfiguration": "Durch die Konfiguration",
+      "externalId": "Gruppe im Anmeldedienst: {{id}}",
+      "noExternalId": "Keine Gruppe im Anmeldedienst mehr",
+      "memberSource": {
+        "manual": "War von Hand hinzugefügt",
+        "provider": "Kam aus dem Anmeldedienst"
+      },
+      "importSource": "Quelle: {{source}}",
+      "error": "Fehler: {{error}}",
+      "origin": "Adresse: {{origin}}",
+      "events": "Ereignisse: {{events}}",
+      "fields": "Geändert: {{fields}}",
+      "fieldNames": {
+        "name": "Name",
+        "url": "Adresse",
+        "events": "Ereignisse",
+        "scopeId": "Beschränkung",
+        "enabled": "an oder aus",
+        "icon": "Symbol",
+        "description": "Beschreibung",
+        "language": "Suchsprache"
+      },
+      "version": "Version vom {{date}}",
+      "versionNamed": "Version „{{name}}“ vom {{date}}",
+      "versionName": "Version „{{name}}“",
+      "rootPage": "Startseite: {{title}}",
+      "baseUrl": "Webadresse: {{url}}",
+      "target": "Ziel: {{target}}",
+      "oldTarget": "Früheres Ziel: {{target}}",
+      "filesLeftAt": "Dateien gelassen in: {{targets}}",
+      "publishingOn": "Veröffentlichung an",
+      "publishingOff": "Veröffentlichung aus",
+      "keyChanged": "Neuer Schlüssel",
+      "oldFilesRemoved": "Dateien am früheren Ziel werden gelöscht",
+      "oldFilesKept": "Dateien am früheren Ziel bleiben",
+      "filesRemoved": "Dateien vom Ziel gelöscht",
+      "filesKept": "Dateien online gelassen",
+      "filesDeleted_one": "{{count}} Datei gelöscht",
+      "filesDeleted_other": "{{count}} Dateien gelöscht"
     },
     "auditIntro": "Wer Berechtigungen, Personen und Verbindungen geändert hat.",
     "auditOpenPage": "Seite öffnen",
