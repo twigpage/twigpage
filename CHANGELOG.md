@@ -34,7 +34,8 @@ First version:
   in comments, in lists of people and in the cells of a database.
 - Version history with named versions, comparison and restore. The history and the comments of a page stand in a
   panel at the right edge of the window, as high as the window; before, the panel stood beside the text, in the middle
-  of a wide screen.
+  of a wide screen. Beside a panel and in a narrow window the page no longer reaches a few pixels past the edge, and a
+  picture or video that somebody made wide is shown as wide as the text at most, where it was cut off on a phone.
 - What somebody types is not lost without notice: text that could not be saved is offered for copying, also after a
   lost connection, a restored version or a change of somebody else. Lists such as permissions are never overwritten
   with an old state. The small window of a comment, a formula in a line or a cell that somebody writes in stays in

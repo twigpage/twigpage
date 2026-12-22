@@ -63,7 +63,8 @@
   border-radius: 3px 3px 3px 0;
 }
 
-@media (max-width: 640px) {
+/* The same width as the narrow margins of the page column (`.tp-page-content`), or the body would stick out. */
+@media (max-width: 48em) {
   .tp-editor .bn-editor {
     padding-inline: 12px;
   }
@@ -86,6 +87,10 @@
 
 .tp-editor .bn-editor img,
 .tp-editor .bn-editor video {
+  max-width: 100%;
+}
+/* The width somebody gave a picture or a video holds as far as the text is wide: on a phone, or beside a panel. */
+.tp-editor .bn-editor .bn-file-block-content-wrapper {
   max-width: 100%;
 }
 

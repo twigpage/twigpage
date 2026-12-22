@@ -707,17 +707,27 @@ a.tp-crumb-link:hover {
 /* Page */
 
 .tp-page-content {
+  --tp-page-side: 48px;
   width: 100%;
-  max-width: calc(var(--tp-content-width) + 96px);
+  max-width: calc(var(--tp-content-width) + 2 * var(--tp-page-side));
   margin: 0 auto;
-  padding: 0 48px;
+  padding: 0 var(--tp-page-side);
 }
 .tp-page-content[data-full-width] {
   max-width: none;
 }
+/*
+ * The body of a page reaches past its text on both sides, by the room of the block handles (see `.tp-page-body`).
+ * The column leaves as much free, so that the body is never wider than a narrow window, or than what a side panel
+ * leaves of a wide one.
+ */
+.tp-page[data-kind="page"] .tp-page-content {
+  --tp-page-side: 54px;
+}
 @media (max-width: 48em) {
-  .tp-page-content {
-    padding: 0 18px;
+  .tp-page-content,
+  .tp-page[data-kind="page"] .tp-page-content {
+    --tp-page-side: 18px;
   }
 }
 
@@ -847,7 +857,8 @@ a.tp-crumb-link:hover {
 .tp-page-body[data-kind="page"] > :is(.tp-body-skeleton, .tp-body-note) {
   padding: 6px 54px 0;
 }
-@media (max-width: 40em) {
+/* From the width at which the column gets narrow margins, the body gives up the room of the handles with it. */
+@media (max-width: 48em) {
   .tp-page-body[data-kind="page"] {
     margin-inline: -12px;
   }

@@ -15,8 +15,14 @@ const CSV = [
 /** Opens the tree menu of a page. Focus shows the row's buttons, like hovering, but stays while the tree loads. */
 async function openPageMenu(page: Page, pageId: string) {
   const row = page.locator(`[data-testid="tree-item"][data-node-id="${pageId}"]`)
-  await row.focus()
-  await row.getByTestId('tree-item-menu').click()
+  // After many other tests the sidebar is still loading spaces above the row: the row then moves out of sight, and
+  // a menu that is already open is hidden with it. So the menu is opened until it stays.
+  await expect(async () => {
+    await page.keyboard.press('Escape')
+    await row.focus()
+    await row.getByTestId('tree-item-menu').click()
+    await expect(page.getByTestId('tree-add-database')).toBeVisible({ timeout: 1500 })
+  }).toPass()
 }
 
 test('creates a database from a CSV file with fitting property types', async ({ as }) => {

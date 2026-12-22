@@ -1067,10 +1067,11 @@ button.tp-row-prop-value.tp-row-prop-value:hover,
   padding: 8px 12px;
   background: var(--mantine-color-body);
 }
+/* As wide as the body of the row reaches past its text (see `.tp-peek-editor`), so that the body never sticks out. */
 .tp-peek-page {
-  padding: 8px 48px 48px;
+  padding: 8px 54px 48px;
 }
-@media (max-width: 40em) {
+@media (max-width: 48em) {
   .tp-peek-page {
     padding: 8px 18px 32px;
   }
@@ -1090,7 +1091,8 @@ button.tp-row-prop-value.tp-row-prop-value:hover,
 .tp-peek-editor {
   margin-inline: -54px;
 }
-@media (max-width: 40em) {
+/* The same width at which the editor gives up the room of its handles (`editor.css`). */
+@media (max-width: 48em) {
   .tp-peek-editor {
     margin-inline: -12px;
   }
