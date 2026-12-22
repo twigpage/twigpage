@@ -287,7 +287,8 @@
       "queued": "Die Veröffentlichung hat begonnen.",
       "copy": "Adresse kopieren",
       "copied": "Adresse kopiert",
-      "lastRun": "Zuletzt veröffentlicht {{when}}"
+      "lastRun": "Zuletzt veröffentlicht {{when}}",
+      "lastAttempt": "Letzter Versuch {{when}}"
     }
   },
   "search": {
@@ -638,13 +639,14 @@
       "fullRebuildHint": "Lädt jede Datei erneut hoch, auch die, die schon am Ziel liegen. Nützlich, wenn Dateien am Ziel von Hand geändert oder gelöscht wurden.",
       "editSite": "Website bearbeiten",
       "created": "Website angelegt. Sie wird gerade zum ersten Mal veröffentlicht.",
+      "createdPutKey": "Website angelegt. Lege ihren öffentlichen Schlüssel auf den Server und teste das Ziel, dann wähle Jetzt veröffentlichen.",
       "hiddenRoot": "Eine Seite, die du nicht sehen kannst",
       "rootHint": "Diese Seite und alles darunter wird veröffentlicht.",
       "rootPlaceholder": "Seite suchen",
       "noPages": "Keine passenden Seiten",
       "baseUrlHint": "Die Adresse, unter der die Website zu finden ist.",
       "languageHint": "Sprache der Texte der Website selbst, etwa im Suchfeld.",
-      "patternHint": "Platzhalter: {path}, {slug}, {id}, {sourceId}.",
+      "patternHint": "Platzhalter: {title}, {sourceId}, {id}, {path}, {slug}.",
       "linkPatternHint": "Meist der Dateipfad ohne .html, für saubere Adressen.",
       "folderHint": "Unterhalb des Veröffentlichungsordners des Servers (PUBLISH_FOLDER).",
       "fingerprintHint": "Uploads werden abgelehnt, wenn der Server einen anderen Schlüssel zeigt.",
@@ -675,6 +677,13 @@
       "deleted": "Website gelöscht. Ihre Dateien liegen weiter am Ziel.",
       "deletedWithFiles": "Website gelöscht und ihre Dateien entfernt.",
       "notStarted": "Wartet auf den Start",
+      "status": {
+        "succeeded": "Veröffentlicht {{when}}",
+        "failed": "Fehlgeschlagen",
+        "running": "Läuft",
+        "queued": "Wartet auf den Start",
+        "none": "Noch nicht veröffentlicht"
+      },
       "duration": "{{seconds}} s",
       "warningCount_one": "{{count}} Hinweis, was weggelassen wurde",
       "warningCount_other": "{{count}} Hinweise, was weggelassen wurde",

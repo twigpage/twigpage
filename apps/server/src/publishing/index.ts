@@ -16,6 +16,7 @@ import {
   TestPublishTarget,
   UpdatePublishSite,
 } from '@twigpage/schema/api'
+import { sql } from 'kysely'
 import { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
@@ -57,6 +58,12 @@ const RunsQuery = z.object({
 
 /** Queues a run that starts at once, for a person who asked for it. */
 async function queueRun(ctx: AppContext, actor: Actor, siteId: string, full: boolean) {
+  // A site that waited for its key to be put on the server counts as published once this run succeeds.
+  await ctx.db
+    .updateTable('publish_sites')
+    .set({ wanted: sql<number>`greatest(wanted, 1)` })
+    .where('id', '=', siteId)
+    .execute()
   const run = await ctx.db
     .insertInto('publish_runs')
     .values({ id: newId(), site_id: siteId, status: 'queued', full_upload: full, requested_by: actor.userId })
@@ -183,7 +190,9 @@ export const routes: Routes = (api, ctx) => {
       const row = await createSite(ctx, request.actor, request.body)
       // Starts the event cursor now if this is the first site, so that the next change is not taken for the past.
       await consume(ctx, publishing)
-      if (row.enabled) await ctx.jobs.enqueue(RUN_JOB, { siteId: row.id } satisfies RunJob, { key: `site:${row.id}` })
+      // Not for an SFTP site with a key made just now: that run could only fail before the key is on the server.
+      if (row.enabled && row.wanted > row.published)
+        await ctx.jobs.enqueue(RUN_JOB, { siteId: row.id } satisfies RunJob, { key: `site:${row.id}` })
       return reply.status(201).send(await toSite(db, request.actor, row))
     },
   )

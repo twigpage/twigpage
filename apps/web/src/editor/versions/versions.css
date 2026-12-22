@@ -63,7 +63,8 @@
 .tp-version-row-main {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 8px 6px 8px 12px;
+  /* With the list's own 8px the text starts where the panel's title, note and buttons start. */
+  padding: 8px 6px 8px 8px;
   border-radius: var(--mantine-radius-md);
 }
 

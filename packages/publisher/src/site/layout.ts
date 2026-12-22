@@ -42,6 +42,9 @@ export interface PageView {
   cover?: string
 }
 
+/** An empty icon: the browser asks for no `/favicon.ico`. The policy allows `data:` images. */
+const NO_ICON = '<link rel="icon" href="data:,">'
+
 const link = (href: string, rel: string, extra = ''): string => `<link rel="${rel}" href="${escapeHtml(href)}"${extra}>`
 
 function head(chrome: SiteChrome, view: PageView): string {
@@ -54,7 +57,8 @@ function head(chrome: SiteChrome, view: PageView): string {
     '<meta name="color-scheme" content="light dark">',
     view.noIndex || chrome.noIndex ? '<meta name="robots" content="noindex">' : '',
     view.canonical ? link(view.canonical, 'canonical') : '',
-    chrome.favicon ? link(chrome.favicon.href, 'icon', attr('type', chrome.favicon.type)) : '',
+    // Without an icon, browsers would ask for /favicon.ico on every first visit and get a 404.
+    chrome.favicon ? link(chrome.favicon.href, 'icon', attr('type', chrome.favicon.type)) : NO_ICON,
     link(chrome.stylesheet, 'stylesheet'),
     view.math && chrome.mathStylesheet ? link(chrome.mathStylesheet, 'stylesheet') : '',
     chrome.search ? link(chrome.search.uiStylesheet, 'stylesheet') : '',
@@ -175,6 +179,7 @@ export function renderRedirect(language: string, texts: Texts, target: string, t
 <meta name="robots" content="noindex">
 <meta http-equiv="refresh" content="0; url=${href}">
 <link rel="canonical" href="${href}">
+${NO_ICON}
 <title>${escapeHtml(title ?? texts.movedTitle)}</title>
 </head>
 <body>

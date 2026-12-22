@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildSite } from '../src/site/build.ts'
 import { checkSelfContained } from '../src/site/check.ts'
 import { sha256 } from '../src/site/files.ts'
-import { assignPaths, buildTree } from '../src/site/paths.ts'
+import { assignPaths, buildTree, titleSegment } from '../src/site/paths.ts'
 import type { PublishPage, SiteFile, SiteResult } from '../src/types.ts'
 import type { UploadTarget } from '../src/upload/target.ts'
 import { upload } from '../src/upload/upload.ts'
@@ -70,6 +70,68 @@ describe('paths', () => {
     expect(paths(reserved, 'assets/{slug}.html', 'assets/{slug}')['d']).toBe('_assets/assets.html')
     expect(paths(reserved, '../{slug}.html', '../{slug}')['b']).toBe('404-2.html')
     expect(paths(reserved, 'page.html', 'page')).toMatchObject({ a: 'page.html', b: 'page-2.html', c: 'page-3.html' })
+  })
+
+  it('fills {title} with the title as it is written, case kept', () => {
+    expect(titleSegment('ATT User Guide (EN)')).toBe('ATT-User-Guide-EN')
+    expect(titleSegment('Größe & Maße')).toBe('Gr-e-Ma-e')
+    expect(titleSegment("Mode d'utilisation")).toBe('Mode-d-utilisation')
+    expect(titleSegment('  --Hello--  ')).toBe('Hello')
+    // At most 150 characters, and no dash where it was cut.
+    const long = `${'a'.repeat(149)} b`
+    expect(titleSegment(long)).toBe('a'.repeat(149))
+    expect(titleSegment('x'.repeat(200))).toHaveLength(150)
+    const id = '0123456789abcdef0123456789abcdef'
+    const pages = [
+      page('r', null, 'Home', []),
+      page('a', 'r', 'Getting started', []),
+      page('b', 'r', 'Größe & Maße', [], { sourceId: 'ext-7' }),
+      page('c', 'r', '★ ★', []),
+      page('d', 'r', '', []),
+      page('e', 'r', 'Imported', [], { sourceId: '01234567-89ab-cdef-0123-456789ABCDEF' }),
+      page(
+        `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`,
+        'r',
+        'X',
+        [],
+      ),
+    ]
+    expect(paths(pages, '{title}-{sourceId}.html', '{title}-{sourceId}')).toEqual({
+      r: 'index.html',
+      a: 'Getting-started-a.html',
+      b: 'Gr-e-Ma-e-ext-7.html',
+      // Without letters or digits the title goes, together with its dash.
+      c: 'c.html',
+      d: 'd.html',
+      // An id in the dashed form loses its dashes, like {id}.
+      e: 'Imported-0123456789abcdef0123456789abcdef.html',
+      [pages[6]!.id]: `X-${id}.html`,
+    })
+    expect(paths(pages, 'docs/{title}.html', 'docs/{title}')['a']).toBe('docs/Getting-started.html')
+  })
+
+  it('gives pages with the same title the suffix on {title} as well', () => {
+    const twins = [page('r', null, 'Home', []), page('z', 'r', 'Notes', []), page('y', 'r', 'Notes', [])]
+    expect(paths(twins, '{title}.html', '{title}')).toEqual({ r: 'index.html', y: 'Notes.html', z: 'Notes-2.html' })
+    // Pages whose title leaves nothing get the suffix at the end, so they do not share a file.
+    const blank = [page('r', null, 'Home', []), page('z', 'r', '?', []), page('y', 'r', '!', [])]
+    expect(paths(blank, 'x/{title}.html', 'x/{title}')).toEqual({ r: 'index.html', y: 'x/.html', z: 'x/-2.html' })
+  })
+
+  it('serves pages from their id and links them by title and id', () => {
+    const id = '0123456789abcdef0123456789abcdef'
+    const pages = [
+      page('r', null, 'Home', []),
+      page('a', 'r', 'Getting started', [], { sourceId: id }),
+      page('b', 'a', 'Setup', []),
+    ]
+    const nodes = buildTree(pages, () => {})
+    const result = assignPaths(nodes, settings({ filePattern: 'p/{sourceId}.html', linkPattern: '{title}-{sourceId}' }))
+    expect(Object.fromEntries(result)).toEqual({
+      r: { file: 'index.html', link: '' },
+      a: { file: `p/${id}.html`, link: `Getting-started-${id}` },
+      b: { file: 'p/b.html', link: 'Setup-b' },
+    })
   })
 
   it('makes descendants of link-only pages link-only', () => {
@@ -142,6 +204,8 @@ describe('buildSite', () => {
       /<img src="\/handbook\/media\/overview\.[0-9a-f]{12}\.png" alt="The overview board" width="640" height="288" loading="lazy"/,
     )
     expect(setup).toContain('class="tp-brand" href="/handbook/"><img src="/handbook/media/logo.')
+    // Without an icon of its own, the browser is told not to ask for /favicon.ico.
+    expect(setup).toContain('<link rel="icon" href="data:,">')
     expect(setup).toContain('mailto:team@example.com')
     expect(setup).toContain('Last updated')
     // Shiki colours live in the style sheet as classes.
@@ -259,6 +323,36 @@ describe('buildSite', () => {
     expect(html(result, 'reference.html')).toContain('Background material.')
     expect(result.files.map((f) => f.path)).not.toContain('assets/x.html')
     expect(result.files.map((f) => f.path).some((n) => n.includes('..'))).toBe(false)
+  })
+
+  it('serves pages from files named by id and links them by title and id', async () => {
+    const input = sampleSite({ filePattern: 'p/{sourceId}.html', linkPattern: '{title}-{sourceId}' })
+    const result = await buildSite(input)
+    const setup = html(result, 'p/psetup.html')
+    expect(setup).toContain('<link rel="canonical" href="https://docs.example.com/handbook/Getting-started-psetup">')
+    expect(html(result, 'index.html')).toContain('href="/handbook/Getting-started-psetup"')
+    expect(result.pages.find((x) => x.pageId === 'p-setup')).toEqual({
+      pageId: 'p-setup',
+      path: 'p/psetup.html',
+      url: 'https://docs.example.com/handbook/Getting-started-psetup',
+    })
+    expect(html(result, 'start.html')).toContain('url=https://docs.example.com/handbook/Getting-started-psetup"')
+    expect(checkSelfContained(result.files, input.site.baseUrl)).toEqual([])
+  })
+
+  it('names the page in notes about a diagram that could not be drawn', async () => {
+    const diagrams = { render: async (sources: string[]) => sources.map(() => ({ error: 'Parse error' })) }
+    const result = await buildSite({ ...sampleSite(), diagrams })
+    expect(result.warnings).toEqual([
+      'Formulas and diagrams: A diagram could not be drawn and is shown as text: Parse error.',
+    ])
+  })
+
+  it('links the icon of the site when it has one', async () => {
+    const result = await buildSite(sampleSite({ faviconFileId: 'logo' }))
+    const index = html(result, 'index.html')
+    expect(index).toMatch(/<link rel="icon" href="\/handbook\/media\/logo\.[0-9a-f]{12}\.png" type="image\/png">/)
+    expect(index).not.toContain('data:,')
   })
 
   it('switches to noindex and a blocking robots.txt, in German', async () => {

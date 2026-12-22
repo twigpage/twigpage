@@ -8,7 +8,11 @@ Administrators set up sites in the administration under *Publishing*. Everybody 
 menu, its public address or the reason why it is not published; people who may edit it can publish it at once.
 
 A site can have a logo, shown before its name, and an icon for the browser's tab. Both are stored with the start page,
-so choosing them needs the right to edit that page.
+so choosing them needs the right to edit that page. Without an icon the pages say so, and browsers do not ask for
+`/favicon.ico`.
+
+A new site has *Hide from search engines* switched on: search engines are asked not to list it until you switch it
+off.
 
 ## How a site stays current
 
@@ -36,6 +40,7 @@ so choosing them needs the right to edit that page.
   still online that should not be: then the server keeps trying as well.
 - When publishing fails, every administrator gets a notification: one for a series of failures, not one for each
   attempt. The next one comes only after a run has succeeded in between.
+- The list of sites shows how the last run went: when it was published, or that it failed, with the error.
 - Every run is listed with the number of pages, uploaded and removed files, warnings (with the page and the reason) and
   the error. Creating, changing and deleting a site is written to the audit log.
 - Deleting a site can remove its files from the target too. Without that option the files stay where they are.
@@ -142,6 +147,10 @@ in the text show their names, as the author wrote them.
    with the master key and never shown again. *New key* in the site's menu makes a new pair; changing the target or the
    key keeps everything else.
 
+   With a key that Twigpage made, the site is not published at once: the server does not know the key yet. Put it
+   there, check the target (step 4) and choose *Publish now*. A change to a page of the site, or to its settings,
+   starts a run as well. With your own key, the first run starts when you create the site.
+
 3. **The host key.** Twigpage refuses a server whose host key is not the one you entered, before it sends anything.
    *Read host key* shows the fingerprint the server presents. Compare it with the fingerprint the server's operator
    gives you, through another channel:
@@ -153,7 +162,7 @@ in the text show their names, as the author wrote them.
    Only accept it when both are the same. If a run later fails with "The host key of the server has changed", find out
    why before you enter the new key.
 
-4. **Check.** *Check target* connects with the site's key, writes, reads and removes a small test file. It changes
+4. **Check.** *Test target* connects with the site's key, writes, reads and removes a small test file. It changes
    nothing else.
 
 5. **Servers in your own network.** Like webhooks and imports, SFTP targets are refused when the host resolves to a
@@ -170,10 +179,10 @@ web server that shares a volume with Twigpage.
 
 ## Web server
 
-The site works from any static web server. Pages are written as `guides/setup.html` and linked as `guides/setup`
-with the default patterns, so the server should try the `.html` file for an address without one. The site loads no
-external resources and needs no inline script or style, so the policy can be strict; the search needs WebAssembly,
-hence `'wasm-unsafe-eval'`.
+The site works from any static web server. With the default patterns a page is written as
+`Getting-started-0123456789abcdef0123456789abcdef.html` and linked without `.html`, so the server should try the
+`.html` file for an address without one. The site loads no external resources and needs no inline script or style, so
+the policy can be strict; the search needs WebAssembly, hence `'wasm-unsafe-eval'`.
 
 Example for nginx:
 
@@ -182,10 +191,17 @@ server {
     listen 443 ssl;
     server_name docs.example.com;
     root /srv/www/publisher/site;
+    # Redirects name only the path: TLS usually ends in a proxy in front of this server.
+    absolute_redirect off;
 
-    # Clean addresses: /guides/setup serves guides/setup.html.
+    # Clean addresses: /guides/setup serves guides/setup.html, and / the start page.
     location / {
-        try_files $uri $uri.html $uri/ =404;
+        try_files $uri $uri.html $uri/index.html @slash;
+    }
+    # /guides/ leads to /guides. Every other address, also a folder without a page, gets the site's 404 page.
+    location @slash {
+        rewrite ^(.+)/$ $1 permanent;
+        return 404;
     }
     error_page 404 /404.html;
 
@@ -200,12 +216,19 @@ server {
 
     # Assets and media have the checksum in their name and never change.
     location ~ ^/(assets|media)/ {
+        try_files $uri =404;
         add_header Cache-Control "public, max-age=31536000, immutable";
         add_header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:" always;
         add_header X-Content-Type-Options nosniff always;
     }
 }
 ```
+
+The example fits every file pattern in the table below. With `{path}.html`, a page with pages below it has a file and a
+folder of the same name (`guides.html` and `guides/`): `/guides/` is sent on to `/guides`. With `{path}/index.html`
+the links end in a slash, and `$uri/index.html` serves them without a redirect. A folder without a page answers with
+the site's 404 page, not with nginx's "403 Forbidden". Do not add `$uri/` to `try_files`: nginx would then answer for
+the folder itself, and refuse it.
 
 Files that a browser could run (for example HTML or SVG with script) are published with the extension `.bin`, which
 servers deliver as `application/octet-stream`, so they are downloaded instead of opened on the site's origin.
@@ -216,18 +239,52 @@ servers deliver as `application/octet-stream`, so they are downloaded instead of
 
 | Placeholder | Value |
 |---|---|
+| `{title}` | The title with its case kept; everything but ASCII letters and digits becomes a dash, e.g. `Getting-started`. At most 150 characters. A title without letters or digits leaves nothing, together with one dash next to it in the pattern. |
 | `{slug}` | The title in lower case with dashes, e.g. `getting-started` |
 | `{path}` | Slugs of all pages above it and of the page, e.g. `guides/getting-started` |
 | `{id}` | The page id without dashes; never changes |
-| `{sourceId}` | The id in the system the page was imported from, else `{id}` |
+| `{sourceId}` | The id in the system the page was imported from (without dashes when it has the usual 32 hex digits), else `{id}` |
 
 | File pattern | Link pattern | Addresses |
 |---|---|---|
+| `{title}-{sourceId}.html` | `{title}-{sourceId}` | The default. Title and id, e.g. `Getting-started-0123456789abcdef0123456789abcdef`; needs `try_files` as above |
 | `{path}.html` | `{path}` | Readable, follow the tree; needs `try_files` as above |
 | `{path}/index.html` | `{path}/` | Readable, works on any static server without configuration |
 | `p/{id}.html` | `p/{id}` | Never change, even when pages are renamed or moved |
 | `{sourceId}.html` | `{sourceId}` | Keep the addresses of a site the pages were imported from |
 
+With the default, the id in the address is what never changes: it stays the same when a page is renamed or moved, and
+imported pages keep the id of the system they came from. The title in front of it follows the page. When it changes,
+the page gets a new address, and the old one stays as a redirect page.
+
 The start page is always `index.html`. When two pages would get the same address, the one that had it before keeps
 it and the other gets `-2`. Every address a page ever had stays as a small redirect page to the current one, unless
 another page lives there now.
+
+### Addresses where the id is the key
+
+Links that must keep working for years, such as links printed in manuals, can rely on the id alone. Let the files
+carry only the id and let the web server find the file from the id at the end of the address:
+
+| File pattern | Link pattern |
+|---|---|
+| `p/{sourceId}.html` | `{title}-{sourceId}` |
+
+```nginx
+# The id at the end of an address says which page it is; the title before it is for people.
+location ~ "([0-9a-f]{32})/?$" {
+    default_type text/html;
+    try_files /p/$1.html =404;
+}
+location ^~ /p/ { internal; }
+```
+
+Put both blocks into the `server` block of the example above, below the block for assets and media, so that a file
+there is never taken for a page.
+
+- **What it gives:** an old link with an earlier title, a link with any other text before the id, and the id alone
+  all open the page. The files never move when a title changes, so no redirect pages are needed. Links on the site and
+  the canonical address use the current title.
+- **What it costs:** it needs a web server with such a rule; a plain static server finds no page at the link. The rule
+  only knows ids of 32 hex digits: `{sourceId}` has that form for pages made in Twigpage and for pages imported with
+  such ids. If your pages come from a system with other ids, use `{id}` in both patterns.

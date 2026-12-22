@@ -287,7 +287,8 @@
       "queued": "Publishing has started.",
       "copy": "Copy address",
       "copied": "Address copied",
-      "lastRun": "Last published {{when}}"
+      "lastRun": "Last published {{when}}",
+      "lastAttempt": "Last attempt {{when}}"
     }
   },
   "search": {
@@ -638,13 +639,14 @@
       "fullRebuildHint": "Uploads every file again, also those the target has already. Use it when files on the target were changed or removed by hand.",
       "editSite": "Edit website",
       "created": "Website created. It is being published for the first time.",
+      "createdPutKey": "Website created. Put its public key on the server and test the target, then choose Publish now.",
       "hiddenRoot": "A page you cannot see",
       "rootHint": "This page and everything below it are published.",
       "rootPlaceholder": "Search for a page",
       "noPages": "No matching pages",
       "baseUrlHint": "The address where readers will find the website.",
       "languageHint": "Language of the website's own texts, such as the search box.",
-      "patternHint": "Placeholders: {path}, {slug}, {id}, {sourceId}.",
+      "patternHint": "Placeholders: {title}, {sourceId}, {id}, {path}, {slug}.",
       "linkPatternHint": "Usually the file path without .html, for clean addresses.",
       "folderHint": "Below the publishing folder of the server (PUBLISH_FOLDER).",
       "fingerprintHint": "Uploads are refused when the server shows another key.",
@@ -675,6 +677,13 @@
       "deleted": "Website deleted. Its files stay on the target.",
       "deletedWithFiles": "Website deleted and its files removed.",
       "notStarted": "Waiting to start",
+      "status": {
+        "succeeded": "Published {{when}}",
+        "failed": "Failed",
+        "running": "Running",
+        "queued": "Waiting to start",
+        "none": "Not published yet"
+      },
       "duration": "{{seconds}} s",
       "warningCount_one": "{{count}} note about what was left out",
       "warningCount_other": "{{count}} notes about what was left out",

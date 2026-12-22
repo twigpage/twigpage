@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createMermaidRenderer } from '../src/render/tools.ts'
 import { buildSite } from '../src/site/build.ts'
 import type { SiteResult } from '../src/types.ts'
-import { sampleSite } from './fixtures.ts'
+import { block, h, memoryFiles, p, page, sampleSite, settings, text } from './fixtures.ts'
 
 /**
  * Real-browser checks of a built site: it works under a strict Content Security Policy, diagrams are drawn,
@@ -28,6 +28,8 @@ const TYPES: Record<string, string> = {
 }
 
 let result: SiteResult
+/** A site full of long words, coloured blocks and wide tables, for phones. */
+let narrow: SiteResult
 let server: Server | undefined
 let browser: Browser | undefined
 let origin = ''
@@ -40,9 +42,15 @@ beforeAll(async () => {
   } finally {
     await diagrams.close()
   }
-  const files = new Map(result.files.map((file) => [file.path, file.content]))
+  narrow = await buildSite(narrowSite())
+  const sites = {
+    handbook: new Map(result.files.map((file) => [file.path, file.content])),
+    narrow: new Map(narrow.files.map((file) => [file.path, file.content])),
+  }
   server = createServer((request, response) => {
-    let path = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname).replace(/^\/handbook\/?/, '')
+    const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname)
+    const files = pathname.startsWith('/narrow') ? sites.narrow : sites.handbook
+    let path = pathname.replace(/^\/(handbook|narrow)\/?/, '')
     if (path === '') path = 'index.html'
     if (!files.has(path) && files.has(`${path}.html`)) path = `${path}.html`
     const body = files.get(path)
@@ -65,9 +73,52 @@ afterAll(async () => {
   await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
 })
 
+const LONG = 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzenabzeichenherstellerinnungsversammlung'
+const ADDRESS = `https://example.com/${'a-very-long-path-without-spaces/'.repeat(6)}end`
+
+function narrowSite() {
+  const columns = ['Done', 'Owner', 'Notes', 'Address', 'Due', 'Area', 'Team'].map((name, i) => ({ id: `c${i}`, name }))
+  const values = { c0: true, c1: 'Alex', c2: 'Short', c3: ADDRESS, c4: '2026-12-01', c5: 'Operations', c6: 'Platform' }
+  const coloured = (type: string, value: string, extra: Record<string, unknown> = {}) =>
+    block(type, [text(value)], { backgroundColor: 'yellow', ...extra })
+  const root = page('n-root', null, `Notes on ${LONG}`, [
+    h(1, `Heading with ${LONG}`),
+    p(`A paragraph with ${LONG} and ${ADDRESS} in it.`),
+    block('bulletListItem', [text(`A list item with ${LONG}`)]),
+    block('quote', [text(`A quote with ${LONG}`)]),
+    block('callout', [text(`A callout with ${LONG}`)], { icon: '💡' }),
+    coloured('paragraph', 'A paragraph on a coloured background.'),
+    coloured('heading', 'A coloured heading', { level: 2 }),
+    coloured('bulletListItem', 'A coloured list item'),
+    coloured('checkListItem', 'A coloured task', { checked: true }),
+    block('table', {
+      type: 'tableContent',
+      rows: [{ cells: [[text('Word')], [text(LONG)]] }, { cells: [[text('Address')], [text(ADDRESS)]] }],
+    }),
+    block('databaseView', [], { databaseId: 'db-wide', viewId: 'v' }),
+  ])
+  return {
+    site: settings({ name: 'Narrow', baseUrl: 'https://docs.example.com/narrow' }),
+    pages: [root, page('n-child', 'n-root', `${LONG} ${LONG}`, [p('Below.')])],
+    databaseViews: [
+      {
+        databaseId: 'db-wide',
+        viewId: 'v',
+        title: `Tasks ${LONG}`,
+        columns: [{ id: 'title', name: 'Task' }, ...columns],
+        rows: [1, 2, 3].map((n) => ({ pageId: null, title: `Task ${n}`, values })),
+      },
+    ],
+    files: memoryFiles({}),
+    userNames: {},
+    previousManifest: null,
+    search: false,
+  }
+}
+
 const PAGES = ['', 'getting-started', 'reference/formulas-and-diagrams', 'reference/glossary', 'missing-page']
 
-async function open(path: string, colorScheme: 'light' | 'dark' = 'light', width = 1280) {
+async function open(path: string, colorScheme: 'light' | 'dark' = 'light', width = 1280, site = 'handbook') {
   const context = await browser!.newContext({ colorScheme, viewport: { width, height: 900 } })
   const page = await context.newPage()
   const problems: string[] = []
@@ -76,7 +127,7 @@ async function open(path: string, colorScheme: 'light' | 'dark' = 'light', width
   })
   page.on('pageerror', (error) => problems.push(String(error)))
   page.on('requestfailed', (request) => problems.push(`failed: ${request.url()}`))
-  await page.goto(`${origin}/handbook/${path}`, { waitUntil: 'networkidle' })
+  await page.goto(`${origin}/${site}/${path}`, { waitUntil: 'networkidle' })
   return { page, context, problems }
 }
 
@@ -129,6 +180,44 @@ describe('published site in a browser', () => {
     const columns = await page.$$eval('.tp-column', (cs) => cs.map((c) => c.getBoundingClientRect().left))
     expect(new Set(columns).size).toBe(1)
     await context.close()
+  })
+
+  it('keeps long words, coloured blocks and wide tables within the width of a phone', async () => {
+    expect(narrow.warnings).toEqual([])
+    for (const path of ['', narrow.pages.find((x) => x.pageId === 'n-child')!.path.replace(/\.html$/, '')]) {
+      const { page, context, problems } = await open(path, 'light', 390, 'narrow')
+      const widths = await page.evaluate(() => ({
+        page: document.documentElement.scrollWidth,
+        window: window.innerWidth,
+      }))
+      expect(widths.page, `/${path}`).toBeLessThanOrEqual(widths.window)
+      expect(problems).toEqual([])
+      if (path === '') {
+        // A wide table scrolls in its own box; the text of the checkbox cells stays inside it.
+        const database = await page.$eval('.tp-database', (box) => ({
+          scroll: box.scrollWidth,
+          width: box.clientWidth,
+        }))
+        expect(database.scroll).toBeGreaterThan(database.width)
+        const padding = await page.$$eval('.tp-content [class*="tp-bg-"]:not(.tp-callout):not(.tp-tag)', (all) =>
+          all.map((element) => [element.tagName, getComputedStyle(element).paddingLeft]),
+        )
+        expect(padding.map(([tag]) => tag)).toEqual(['P', 'H3', 'LI', 'LI'])
+        for (const [tag, value] of padding) expect(Number.parseFloat(value!), tag).toBeGreaterThan(4)
+        // The checkbox of a coloured task keeps clear of the edge and of the text.
+        const check = await page.$eval('.tp-check[class*="tp-bg-"]', (item) => {
+          const box = item.getBoundingClientRect()
+          const mark = item.querySelector('.tp-checkbox')!.getBoundingClientRect()
+          return {
+            left: mark.left - box.left,
+            gap: box.left + Number.parseFloat(getComputedStyle(item).paddingLeft) - mark.right,
+          }
+        })
+        expect(check.left).toBeGreaterThan(4)
+        expect(check.gap).toBeGreaterThan(4)
+      }
+      await context.close()
+    }
   })
 
   it('has no accessibility violations (axe-core, WCAG 2.1 AA), light and dark', async () => {

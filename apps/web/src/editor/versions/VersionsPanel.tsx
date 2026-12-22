@@ -205,8 +205,9 @@ export function VersionsPanel() {
         ) : null}
       </Stack>
 
-      <ScrollArea className="tp-versions-list" type="auto" offsetScrollbars>
-        <Stack gap={2} p="xs" role="listbox" aria-label={t('editor.versions.title')}>
+      {/* The rows keep the same distance to both edges; the narrow scrollbar lies in that distance. */}
+      <ScrollArea className="tp-versions-list" type="auto" scrollbarSize={8}>
+        <Stack gap={2} px={8} py="xs" role="listbox" aria-label={t('editor.versions.title')}>
           <VersionRow
             selected={selected.id === 'current'}
             title={t('editor.versions.current')}

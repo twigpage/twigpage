@@ -100,6 +100,9 @@ export async function createMermaidRenderer(
             securityLevel: 'strict',
             theme: 'neutral',
             fontFamily: 'system-ui, sans-serif',
+            // Gantt charts take the width of the page they are drawn in; at the width of the content column
+            // (46rem) their text stays readable instead of being scaled down.
+            gantt: { useWidth: 736 },
           })
           const results: ({ svg: string } | { error: string })[] = []
           for (let i = 0; i < list.length; i++) {

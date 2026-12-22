@@ -292,6 +292,8 @@ export async function buildSite(input: SiteInput): Promise<SiteResult> {
   }
 
   const diagrams = new Map<string, string>()
+  // Notes on diagrams that could not be drawn; they are given when a page uses the diagram, so they name the page.
+  const diagramFailures = new Map<string, string>()
   const diagramSources = [...usage.diagrams].filter((source) => source.trim())
   if (diagramSources.length && input.diagrams) {
     const results = await input.diagrams.render(diagramSources)
@@ -299,7 +301,8 @@ export async function buildSite(input: SiteInput): Promise<SiteResult> {
       const result = results[i]
       if (result && 'svg' in result && passiveDiagram(result.svg)) diagrams.set(source, result.svg)
       else
-        warn(
+        diagramFailures.set(
+          source,
           `A diagram could not be drawn and is shown as text${result && 'error' in result ? `: ${result.error}` : ''}.`,
         )
     })
@@ -316,33 +319,40 @@ export async function buildSite(input: SiteInput): Promise<SiteResult> {
     const target = nodeById.get(pageId)
     return target && mayName(from ?? nodes[0] ?? null, target) ? target : undefined
   }
-  const context = (node: PageNode | null): RenderContext => ({
-    texts,
-    language: site.language,
-    pageLink(pageId, blockId) {
-      const target = named(node, pageId)
-      if (!target) return null
-      return hrefOf(target) + (blockId ? `#${blockId}` : '')
-    },
-    pageTitle: (pageId) => named(node, pageId)?.page.title,
-    childPages: () =>
-      (node?.children ?? [])
-        .filter((child) => mayName(node, child))
-        .map((child) => ({ title: child.page.title, icon: child.page.icon, href: hrefOf(child) })),
-    file: assetHref,
-    databaseView: (databaseId, viewId) => {
-      const view = views.get(`${databaseId}/${viewId}`)
-      return view && viewFor(view, (pageId) => nodeById.has(pageId) && !named(node, pageId))
-    },
-    diagram: (source) => diagrams.get(source),
-    userName: (userId) => input.userNames?.[userId],
-    highlight: (code, language) => highlighter.highlight(code, language),
-    math: renderMath,
-    warn: (message) => warn(node ? `${node.page.title}: ${message}` : message),
-    anchors: usage.anchors,
-    headings: [],
-    usedIds: new Set(['tp-content', 'tp-search', 'tp-navigation', 'tp-nav-toggle', 'tp-toc-title']),
-  })
+  const context = (node: PageNode | null): RenderContext => {
+    const ctx: RenderContext = {
+      texts,
+      language: site.language,
+      pageLink(pageId, blockId) {
+        const target = named(node, pageId)
+        if (!target) return null
+        return hrefOf(target) + (blockId ? `#${blockId}` : '')
+      },
+      pageTitle: (pageId) => named(node, pageId)?.page.title,
+      childPages: () =>
+        (node?.children ?? [])
+          .filter((child) => mayName(node, child))
+          .map((child) => ({ title: child.page.title, icon: child.page.icon, href: hrefOf(child) })),
+      file: assetHref,
+      databaseView: (databaseId, viewId) => {
+        const view = views.get(`${databaseId}/${viewId}`)
+        return view && viewFor(view, (pageId) => nodeById.has(pageId) && !named(node, pageId))
+      },
+      diagram: (source) => {
+        const failure = diagramFailures.get(source)
+        if (failure) ctx.warn(failure)
+        return diagrams.get(source)
+      },
+      userName: (userId) => input.userNames?.[userId],
+      highlight: (code, language) => highlighter.highlight(code, language),
+      math: renderMath,
+      warn: (message) => warn(node ? `${node.page.title}: ${message}` : message),
+      anchors: usage.anchors,
+      headings: [],
+      usedIds: new Set(['tp-content', 'tp-search', 'tp-navigation', 'tp-nav-toggle', 'tp-toc-title']),
+    }
+    return ctx
+  }
 
   const rendered: RenderedPage[] = []
   let footer = ''

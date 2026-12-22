@@ -25,6 +25,20 @@ export const OldPublishTarget = z.object({
   error: z.string().nullable(),
 })
 export type OldPublishTarget = z.infer<typeof OldPublishTarget>
+export const PublishRun = z.object({
+  id: Id,
+  siteId: Id,
+  status: z.enum(['queued', 'running', 'succeeded', 'failed']),
+  startedAt: Timestamp.nullable(),
+  finishedAt: Timestamp.nullable(),
+  pages: z.number().int(),
+  uploaded: z.number().int(),
+  deleted: z.number().int(),
+  /** Pages or blocks left out, with the reason. */
+  warnings: z.array(z.string()),
+  error: z.string().nullable(),
+})
+export type PublishRun = z.infer<typeof PublishRun>
 export const PublishSite = z.object({
   id: Id,
   root: RelatedPage,
@@ -40,8 +54,9 @@ export const PublishSite = z.object({
     .nullable(),
   footerMarkdown: z.string().nullable(),
   /**
-   * File path of a page. Placeholders: `{slug}` title in lower case, `{id}` page id without dashes, `{sourceId}` id in the
-   * system the page was imported from (falls back to `{id}`), `{path}` slugs of all ancestors and the page.
+   * File path of a page. Placeholders: `{title}` title with its case kept and dashes for other characters, `{slug}`
+   * title in lower case, `{id}` page id without dashes, `{sourceId}` id in the system the page was imported from (falls
+   * back to `{id}`), `{path}` slugs of all ancestors and the page.
    */
   filePattern: z.string().regex(/^[A-Za-z0-9/_.{}-]+\.html$/),
   /** Address of a page relative to `baseUrl`, same placeholders. Usually the file pattern without `.html`. */
@@ -54,9 +69,17 @@ export const PublishSite = z.object({
   sshPublicKey: z.string().nullable(),
   /** Earlier targets where files of the site still lie. They are removed by the next runs. */
   oldTargets: z.array(OldPublishTarget),
+  /** The latest run, also one that waits or runs now; null before the first. */
+  lastRun: PublishRun.nullable(),
 })
 export type PublishSite = z.infer<typeof PublishSite>
-export const SavePublishSite = PublishSite.omit({ id: true, root: true, sshPublicKey: true, oldTargets: true }).extend({
+export const SavePublishSite = PublishSite.omit({
+  id: true,
+  root: true,
+  sshPublicKey: true,
+  oldTargets: true,
+  lastRun: true,
+}).extend({
   rootPageId: Id,
   // Upper bounds, and only web addresses as base: the base address ends up in every link of the site.
   name: z.string().max(200),
@@ -68,20 +91,6 @@ export const SavePublishSite = PublishSite.omit({ id: true, root: true, sshPubli
   /** Own private key in OpenSSH format. Without it the application creates one. */
   sshPrivateKey: z.string().max(20_000).optional(),
 })
-export const PublishRun = z.object({
-  id: Id,
-  siteId: Id,
-  status: z.enum(['queued', 'running', 'succeeded', 'failed']),
-  startedAt: Timestamp.nullable(),
-  finishedAt: Timestamp.nullable(),
-  pages: z.number().int(),
-  uploaded: z.number().int(),
-  deleted: z.number().int(),
-  /** Pages or blocks left out, with the reason. */
-  warnings: z.array(z.string()),
-  error: z.string().nullable(),
-})
-export type PublishRun = z.infer<typeof PublishRun>
 export const PagePublishing = z.object({
   sites: z.array(
     z.object({

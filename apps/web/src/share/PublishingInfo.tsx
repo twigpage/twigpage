@@ -104,7 +104,9 @@ export function PublishingInfo({ page }: { page: Page }) {
               )}
               {site.lastRun?.finishedAt && (
                 <Text fz="xs" c="dimmed">
-                  {t('share.publishing.lastRun', { when: time.relative(site.lastRun.finishedAt) })}
+                  {t(site.lastRun.status === 'failed' ? 'share.publishing.lastAttempt' : 'share.publishing.lastRun', {
+                    when: time.relative(site.lastRun.finishedAt),
+                  })}
                 </Text>
               )}
               {site.lastRun?.status === 'failed' && site.lastRun.error && (

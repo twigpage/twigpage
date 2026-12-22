@@ -13,6 +13,8 @@ export interface MemorySftpServer {
   folders: Set<string>
   /** Requests seen, e.g. `RENAME /srv/a`, `POSIX_RENAME /srv/a`. */
   log: string[]
+  /** Allows another key from now on, as when somebody puts it into `authorized_keys`. */
+  authorize(publicKey: string): void
   close(): Promise<void>
 }
 
@@ -65,8 +67,12 @@ export async function startSftpServer(options: Options): Promise<MemorySftpServe
   const hostKey = utils.generateKeyPairSync('ed25519')
   const hostParsed = utils.parseKey(hostKey.private)
   if (hostParsed instanceof Error || Array.isArray(hostParsed)) throw new Error('host key')
-  const allowed = utils.parseKey(options.authorizedKey)
-  if (allowed instanceof Error || Array.isArray(allowed)) throw new Error('authorized key')
+  const parse = (publicKey: string) => {
+    const key = utils.parseKey(publicKey)
+    if (key instanceof Error || Array.isArray(key)) throw new Error('authorized key')
+    return key
+  }
+  let allowed = parse(options.authorizedKey)
   const files = new Map<string, Buffer>()
   const folders = new Set<string>(['/', root])
   const log: string[] = []
@@ -208,6 +214,9 @@ export async function startSftpServer(options: Options): Promise<MemorySftpServe
     files,
     folders,
     log,
+    authorize(publicKey) {
+      allowed = parse(publicKey)
+    },
     async close() {
       for (const connection of connections) connection.end()
       await new Promise<void>((resolve) => server.close(() => resolve()))

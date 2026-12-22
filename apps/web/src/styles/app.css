@@ -570,12 +570,27 @@ body.tp-resizing .tp-sidebar-resizer {
   display: flex;
   flex-direction: column;
 }
+/* The scrolling content and, beside it, the place for a side panel of the page. */
+.tp-main-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
 .tp-main {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   outline: none;
+}
+.tp-side-slot {
+  flex: none;
+  display: flex;
+  min-height: 0;
+}
+.tp-side-slot:empty {
+  display: none;
 }
 
 .tp-connection-banner {

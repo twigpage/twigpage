@@ -1,5 +1,5 @@
 import { generateSshKeyPair } from '@twigpage/publisher'
-import type { PublishRun, PublishSite, PublishTestResult } from '@twigpage/schema/api'
+import type { NotificationList, PublishRun, PublishSite, PublishTestResult } from '@twigpage/schema/api'
 import { sql } from 'kysely'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -72,6 +72,46 @@ describe('publishing over SFTP', () => {
     expect(test).toEqual({ ok: true, hostKeyFingerprint: server.hostFingerprint, error: null })
     await t.admin.ok('DELETE', `/publish/sites/${site.id}?removeFiles=true`)
     expect(filesBelow('/srv/site')).toEqual([])
+  })
+
+  it('waits with the first run of a site whose key it made until somebody chooses Publish now', async () => {
+    const site = await sftpSite({ name: 'Waiting', sshPrivateKey: undefined }, '/srv/waiting')
+    expect(site.sshPublicKey).toMatch(/^ssh-ed25519 .* twigpage-site-/)
+    expect(site.lastRun).toBeNull()
+    // Neither the creation nor the sweep starts a run that could only fail: the server does not know the key yet.
+    await t.publish()
+    await sweep(t.app.ctx)
+    await t.publish()
+    expect(await runsOf(site)).toEqual([])
+    expect(filesBelow('/srv/waiting')).toEqual([])
+    const notices = await t.admin.ok<NotificationList>('GET', '/notifications')
+    expect(
+      notices.items.filter((item) => item.kind === 'publish_failed' && item.excerpt.startsWith('Waiting')),
+    ).toEqual([])
+
+    // Once the key is on the server, Publish now puts everything there.
+    server.authorize(site.sshPublicKey!)
+    try {
+      await t.admin.ok('POST', `/publish/sites/${site.id}/run`)
+      await t.publish()
+      const [run] = await runsOf(site)
+      expect(run).toMatchObject({ status: 'succeeded', pages: 13 })
+      expect(filesBelow('/srv/waiting').filter((file) => file.endsWith('.html'))).toHaveLength(14)
+      expect((await t.admin.ok<PublishSite>('GET', `/publish/sites/${site.id}`)).lastRun).toMatchObject({
+        id: run!.id,
+        status: 'succeeded',
+      })
+      // From then on a change goes out by itself.
+      await t.admin.ok('POST', `/pages/${rootId}/edits`, {
+        operations: [{ op: 'append', blocks: [paragraph('The wait is over.')] }],
+      })
+      await t.publish()
+      expect(await runsOf(site)).toHaveLength(2)
+      expect(server.files.get('/srv/waiting/index.html')?.toString()).toContain('The wait is over.')
+      await t.admin.ok('DELETE', `/publish/sites/${site.id}?removeFiles=true`)
+    } finally {
+      server.authorize(key.publicKey)
+    }
   })
 
   it('reads the host key of a server for comparison', async () => {

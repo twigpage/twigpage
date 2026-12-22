@@ -1,6 +1,6 @@
 import { mkdir, symlink } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { PagePublishing, PublishSite } from '@twigpage/schema/api'
+import type { PagePublishing, PublishRun, PublishSite } from '@twigpage/schema/api'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { TestUser } from '../harness.ts'
 import { type PublishTest, paragraph, publishTest, readTree } from './support.ts'
@@ -116,7 +116,26 @@ describe('publishing sites', () => {
     expect(run).toMatchObject({ status: 'failed' })
     expect(run!.error).toMatch(/outside the publishing folder|symbolic link/)
     expect([...(await readTree(join(t.folder, '..', 'elsewhere'))).keys()]).toEqual([])
+    // The list of sites shows the failure, with the reason.
+    const listed = (await t.admin.ok<PublishSite[]>('GET', '/publish/sites')).find((s) => s.id === linked.id)
+    expect(listed?.lastRun).toMatchObject({ id: run!.id, status: 'failed', error: run!.error })
     await t.admin.ok('DELETE', `/publish/sites/${linked.id}`)
+  })
+
+  it('publishes a new folder site by itself and lists each site with its latest run', async () => {
+    const fresh = await t.site(rootId, { name: 'Fresh', target: { kind: 'folder', path: 'fresh' } })
+    expect(fresh.lastRun).toBeNull()
+    const latest = async () =>
+      (await t.admin.ok<PublishSite[]>('GET', '/publish/sites')).find((s) => s.id === fresh.id)!.lastRun
+    await t.publish()
+    const [first] = await t.runs(fresh.id)
+    expect(first).toMatchObject({ status: 'succeeded' })
+    expect(await latest()).toEqual(first)
+    const asked = await t.admin.ok<PublishRun>('POST', `/publish/sites/${fresh.id}/run`)
+    expect(await latest()).toMatchObject({ id: asked.id, status: 'queued' })
+    await t.publish()
+    expect(await latest()).toMatchObject({ id: asked.id, status: 'succeeded' })
+    await t.admin.ok('DELETE', `/publish/sites/${fresh.id}?removeFiles=true`)
   })
 
   it('does not connect to internal addresses unless OUTBOUND_ALLOW names them', async () => {

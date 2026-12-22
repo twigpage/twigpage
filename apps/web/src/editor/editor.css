@@ -184,7 +184,10 @@
   }
 }
 
-/* Side panels (comments, versions) beside the document; full screen on phones. */
+/*
+ * Side panels (comments, versions). On a page they stand in the frame's slot at the edge of the window, as high as
+ * the window; where there is no such slot they stand beside the document. Full screen on phones.
+ */
 .tp-editor-panel {
   flex: 0 0 340px;
   width: 340px;
@@ -194,6 +197,14 @@
   overflow: auto;
   border-inline-start: 1px solid var(--tp-border, var(--mantine-color-default-border));
   background: var(--mantine-color-body);
+}
+
+@media (min-width: 901px) {
+  .tp-main-row > .tp-side-slot > .tp-editor-panel {
+    position: static;
+    height: 100%;
+    max-height: 100%;
+  }
 }
 
 @media (max-width: 900px) {

@@ -29,6 +29,8 @@ test('an administrator publishes a page tree to a folder, and a change arrives t
     markdown: 'Unpack the kit and read the first chapter.',
   })
   const folder = `guide-${testInfo.workerIndex}-${Date.now()}`
+  // By default a page's address is its title and its id, which never changes.
+  const childAddress = `Getting-started-${child.id.replace(/-/g, '')}`
 
   // Create the site in the administration.
   await page.goto('/admin/publishing')
@@ -49,11 +51,15 @@ test('an administrator publishes a page tree to a folder, and a change arrives t
   await expect(runs.getByTestId('run-status').first()).toHaveText('Succeeded', { timeout: 60_000 })
   await expect(runs.getByTestId('run').first()).toContainText('2 pages')
   expect(await published(folder, 'index.html')).toContain('Welcome to the field guide.')
-  expect(await published(folder, 'getting-started.html')).toContain('Unpack the kit')
+  expect(await published(folder, `${childAddress}.html`)).toContain('Unpack the kit')
+  // New websites ask search engines to stay away until somebody switches that off.
+  expect(await published(folder, 'index.html')).toContain('<meta name="robots" content="noindex">')
+  expect(await published(folder, 'index.html')).toContain(`href="/${childAddress}"`)
   await page.setViewportSize({ width: 1280, height: 900 })
   await shots(page, testInfo.outputPath('publishing-runs'))
   await page.keyboard.press('Escape')
   await expect(runs).toBeHidden()
+  await expect(row.getByTestId('site-status')).toHaveText(/^Published /)
   await shots(page, testInfo.outputPath('publishing-admin'))
 
   // The form of an SFTP target, without saving it.
@@ -73,7 +79,7 @@ test('an administrator publishes a page tree to a folder, and a change arrives t
     ],
   })
   await expect
-    .poll(() => published(folder, 'getting-started.html'), { timeout: 60_000, intervals: [500] })
+    .poll(() => published(folder, `${childAddress}.html`), { timeout: 60_000, intervals: [500] })
     .toContain('Check the batteries first.')
 
   // The page says where it is published, and an editor can publish it at once.
@@ -81,7 +87,7 @@ test('an administrator publishes a page tree to a folder, and a change arrives t
   await page.getByTestId('open-share').click()
   const info = page.getByTestId('page-publishing')
   await expect(info).toContainText('Field guide')
-  await expect(info.getByRole('link', { name: 'https://guide.example.com/getting-started' })).toBeVisible()
+  await expect(info.getByRole('link', { name: `https://guide.example.com/${childAddress}` })).toBeVisible()
   await info.getByTestId('publish-page').click()
   await expect(page.getByText('Publishing has started.')).toBeVisible()
   await expect(info).toContainText('Succeeded', { timeout: 60_000 })
@@ -144,7 +150,7 @@ test('gives a website a logo and an icon, and takes them away again', async ({ a
   await page.getByTestId('save-site').click()
   const row = page.getByTestId(`site-${name}`)
   await expect(row).toBeVisible()
-  await expect.poll(() => published(folder, 'index.html'), { timeout: 60_000 }).toContain('rel="icon"')
+  await expect.poll(() => published(folder, 'index.html'), { timeout: 60_000 }).toMatch(/rel="icon" href="\/media\//)
   expect(await published(folder, 'index.html')).toMatch(/class="tp-brand"[^>]*><img src="/)
 
   await row.getByRole('button', { name: 'Edit' }).click()

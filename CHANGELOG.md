@@ -32,7 +32,9 @@ First version:
   open. The name of somebody else shows at their caret for as long as they write, and two seconds longer; before, it
   came only when their caret moved or the mouse rested on it. A person has the same colour everywhere: at the caret,
   in comments, in lists of people and in the cells of a database.
-- Version history with named versions, comparison and restore.
+- Version history with named versions, comparison and restore. The history and the comments of a page stand in a
+  panel at the right edge of the window, as high as the window; before, the panel stood beside the text, in the middle
+  of a wide screen.
 - What somebody types is not lost without notice: text that could not be saved is offered for copying, also after a
   lost connection, a restored version or a change of somebody else. Lists such as permissions are never overwritten
   with an old state. The small window of a comment, a formula in a line or a cell that somebody writes in stays in
@@ -62,7 +64,15 @@ First version:
   nowhere and edits that changed nothing, and show blocks as stored, also when people typed into them at that moment. A
   refused cell change says what the cell holds. A call that changes nothing because its input is not enough is an error.
 - Publishing as a static site into a folder or through SFTP, updated on every change; link-only pages stay out of
-  navigation and search.
+  navigation and search. A new site asks search engines to stay away and gives pages addresses of title and id, such
+  as `Getting-started-0123…cdef`; the new placeholder `{title}` keeps the case of the title. The id can be the only key
+  of an address, so that old links survive a new title (see the publishing guide). A new SFTP site with a key made by
+  Twigpage waits for *Publish now*, so that nobody is told about a failure before the key is on the server. The list
+  of sites shows how the last run went. Long words and addresses wrap on phones, coloured blocks have some room around
+  their text, browsers no longer ask for a missing `/favicon.ico`, Gantt charts keep readable text, and notes about
+  diagrams name the page. A page's share dialog says "Last attempt" for a run that failed, not "Last published". The
+  compose file passes on `OUTBOUND_ALLOW`, for SFTP servers in your own network. The nginx example of the publishing
+  guide sends an address with a slash at its end on to the page and answers for a folder with the site's 404 page.
 - Optional traces and metrics for an OpenTelemetry collector.
 - Import from another wiki product.
 - Licence: GNU Affero General Public License, version 3. The sign-in page and the settings link the source code

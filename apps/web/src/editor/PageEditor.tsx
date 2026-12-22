@@ -13,6 +13,7 @@ import { useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { queries } from '../api/queries.ts'
 import { useShowsPage } from '../lib/unsent.ts'
+import { SidePanelPortal } from '../shell/side-panel-slot.tsx'
 import { blocksPart } from './blocks/index.ts'
 import { ConnectionNotice } from './chrome/ConnectionNotice.tsx'
 import { EditorHeader } from './chrome/EditorHeader.tsx'
@@ -139,8 +140,11 @@ function EditorSurface({ page, connection, me, maxUploadBytes }: SurfaceProps) {
             <EditorSkeleton />
           )}
         </div>
-        {everSynced && panel === 'comments' && <CommentsPanel />}
-        {everSynced && panel === 'versions' && <VersionsPanel />}
+        {/* On a page the panels go to the edge of the window; without such a place they stand beside the text. */}
+        <SidePanelPortal>
+          {everSynced && panel === 'comments' && <CommentsPanel />}
+          {everSynced && panel === 'versions' && <VersionsPanel />}
+        </SidePanelPortal>
       </div>
     </EditorEnvContext.Provider>
   )

@@ -68,7 +68,8 @@ cp .env.example .env
 ```
 
 Edit `.env`: `PUBLIC_URL`, `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `ADMIN_USERS` at least. All settings are in
-[configuration.md](configuration.md). Then:
+[configuration.md](configuration.md). The compose file passes on those that `.env.example` names; for another one, add
+a line under `environment:` of the service `app`. Then:
 
 ```
 docker compose up -d

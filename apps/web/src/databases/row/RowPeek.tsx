@@ -12,6 +12,7 @@ import { PageIcon } from '../../lib/PageIcon.tsx'
 import { pagePath } from '../../lib/page-url.ts'
 import { TitleInput } from '../../page/TitleInput.tsx'
 import { PHONE_QUERY } from '../../shell/Layout.tsx'
+import { SidePanelSlotContext } from '../../shell/side-panel-slot.tsx'
 import { PageMenuExtrasContext, TopBarSlotContext } from '../../shell/top-bar-slot.tsx'
 import type { PeekMode } from '../context.tsx'
 import { accessGone, showsError } from '../query-state.ts'
@@ -219,7 +220,10 @@ function PeekContent({ peek, onClose, onMove }: { peek: Peek; onClose(): void; o
               <RowProperties page={page.data} />
               <div className="tp-peek-editor">
                 <Suspense fallback={<Skeleton h={14} w="70%" mt="md" />}>
-                  <PageEditor page={page.data} />
+                  {/* The row's side panels stay beside its text, not at the edge of the window behind this panel. */}
+                  <SidePanelSlotContext value={null}>
+                    <PageEditor page={page.data} />
+                  </SidePanelSlotContext>
                 </Suspense>
               </div>
             </div>

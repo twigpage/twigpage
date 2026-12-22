@@ -77,7 +77,15 @@ const labels = (places: readonly { target: PublishTarget }[]): string =>
 export function Publishing() {
   const { t } = useTranslation()
   const client = useQueryClient()
-  const sites = useQuery({ queryKey: keys.publishing(), queryFn: api.publishing.sites })
+  const sites = useQuery({
+    queryKey: keys.publishing(),
+    queryFn: api.publishing.sites,
+    // While a run waits or runs, the list looks again now and then, so that its outcome shows.
+    refetchInterval: (query) =>
+      query.state.data?.some((site) => site.lastRun?.status === 'queued' || site.lastRun?.status === 'running')
+        ? 3000
+        : false,
+  })
   const [editing, setEditing] = useState<PublishSite | 'new' | null>(null)
   const [runsOf, setRunsOf] = useState<PublishSite | null>(null)
   const [deleting, setDeleting] = useState<PublishSite | null>(null)
@@ -112,6 +120,7 @@ export function Publishing() {
                         {t('common.disabled')}
                       </Badge>
                     )}
+                    <SiteStatus run={site.lastRun} />
                   </Group>
                   <Text fz="xs" c="dimmed">
                     {site.root.title || t('admin.publish.hiddenRoot')} → {site.baseUrl}
@@ -119,6 +128,11 @@ export function Publishing() {
                   <Text fz="xs" c="dimmed">
                     {t(`admin.targetKinds.${site.target.kind}`)}: {targetLabel(site.target)}
                   </Text>
+                  {site.lastRun?.status === 'failed' && site.lastRun.error && (
+                    <Text fz="xs" c="dimmed" lineClamp={1} title={site.lastRun.error} data-testid="site-error">
+                      {site.lastRun.error}
+                    </Text>
+                  )}
                   <OldTargets site={site} />
                 </Table.Td>
                 <Table.Td ta="right">
@@ -211,6 +225,22 @@ export function Publishing() {
         {deleting && <DeleteSite site={deleting} onDone={() => setDeleting(null)} />}
       </Modal>
     </Stack>
+  )
+}
+
+/** How the latest run of a site went, so that a failing site stands out in the list. */
+function SiteStatus({ run }: { run: PublishRun | null }) {
+  const { t } = useTranslation()
+  const time = useTime()
+  const text = !run
+    ? t('admin.publish.status.none')
+    : run.status === 'succeeded'
+      ? t('admin.publish.status.succeeded', { when: time.relative(run.finishedAt ?? run.startedAt ?? Date.now()) })
+      : t(`admin.publish.status.${run.status}`)
+  return (
+    <Badge size="xs" variant="light" tt="none" color={run ? runColor(run.status) : 'gray'} data-testid="site-status">
+      {text}
+    </Badge>
   )
 }
 
@@ -378,9 +408,9 @@ const siteFields = (site: PublishSite | null) => ({
   rootPageId: site?.root.id ?? null,
   baseUrl: site?.baseUrl ?? 'https://docs.example.com',
   language: site?.language ?? 'en',
-  filePattern: site?.filePattern ?? '{path}.html',
-  linkPattern: site?.linkPattern ?? '{path}',
-  noIndex: site?.noIndex ?? false,
+  filePattern: site?.filePattern ?? '{title}-{sourceId}.html',
+  linkPattern: site?.linkPattern ?? '{title}-{sourceId}',
+  noIndex: site?.noIndex ?? true,
   enabled: site?.enabled ?? true,
   accentColor: site?.accentColor ?? '',
   footerMarkdown: site?.footerMarkdown ?? '',
@@ -440,7 +470,19 @@ function SiteForm({
       await client.invalidateQueries({ queryKey: keys.publishing() })
       setPublicKey(result.sshPublicKey)
       const complete = saved(form, siteFields(result))
-      notifySuccess(t(!complete ? 'common.savedNotAll' : site ? 'admin.updated' : 'admin.publish.created'))
+      // A key made just now is on no server yet, so the first run waits for "Publish now".
+      const waits = !site && result.target.kind === 'sftp' && !key.sshPrivateKey
+      notifySuccess(
+        t(
+          !complete
+            ? 'common.savedNotAll'
+            : site
+              ? 'admin.updated'
+              : waits
+                ? 'admin.publish.createdPutKey'
+                : 'admin.publish.created',
+        ),
+      )
       if (!open.current) return
       // A new SFTP site stays open: its public key must go to the server before the first upload works.
       if (complete && (site || result.target.kind !== 'sftp')) onDone()

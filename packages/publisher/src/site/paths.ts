@@ -72,7 +72,18 @@ export const mayName = (from: PageNode | null, target: PageNode): boolean =>
 const pageSlug = (node: PageNode): string => slugify(node.page.title) || `page-${compactId(node.page.id).slice(0, 8)}`
 const compactId = (id: string): string => id.replace(/-/g, '')
 const safeSegment = (value: string): string => value.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
-const OWN_PLACEHOLDER = /\{(slug|id|sourceId|path)\}/
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** An id in the dashed UUID form loses its dashes, like `{id}` and like the addresses of the system it comes from. */
+const sourceSegment = (value: string): string =>
+  UUID.test(value) ? value.replaceAll('-', '').toLowerCase() : safeSegment(value)
+/** The title with its case kept: every run of other characters than ASCII letters and digits becomes one dash. */
+export const titleSegment = (title: string): string =>
+  title
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 150)
+    .replace(/-+$/, '')
+const OWN_PLACEHOLDER = /\{(slug|id|sourceId|path|title)\}/
 
 /** Fills a pattern. A suffix (for collisions) goes onto the page's own part, so file and link stay in step. */
 function fill(
@@ -89,12 +100,17 @@ function fill(
   const values: Record<string, string> = {
     slug: own(slugs.get(node)!),
     id: own(compactId(node.page.id)),
-    sourceId: own(safeSegment(node.page.sourceId ?? '') || compactId(node.page.id)),
+    sourceId: own(sourceSegment(node.page.sourceId ?? '') || compactId(node.page.id)),
     path: [...ancestorSlugs, own(slugs.get(node)!)].join('/'),
   }
-  let result = pattern.replace(/\{(slug|id|sourceId|path)\}/g, (_, key: string) => values[key]!)
+  const title = titleSegment(node.page.title)
+  // A title without letters or digits leaves no trace, not even the dash that joined it to the rest.
+  const withTitle = title
+    ? pattern.replaceAll('{title}', own(title))
+    : pattern.replace(/\{title\}-|-\{title\}|\{title\}/g, '')
+  let result = withTitle.replace(/\{(slug|id|sourceId|path)\}/g, (_, key: string) => values[key]!)
   // A pattern without any page placeholder would give every page the same path.
-  if (suffix && !OWN_PLACEHOLDER.test(pattern)) result = result.replace(/(\.html)?$/, `${suffix}$1`)
+  if (suffix && !OWN_PLACEHOLDER.test(title ? pattern : withTitle)) result = result.replace(/(\.html)?$/, `${suffix}$1`)
   return outsideReservedFolders(cleanPath(result))
 }
 

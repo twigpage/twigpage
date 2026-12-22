@@ -71,6 +71,13 @@ export async function toSite(db: Db, actor: Actor, row: SiteRow): Promise<Publis
   const config = siteConfig(row)
   // An administrator who may not read the start page sees the site, but not the page's title.
   const access = await pageAccess(db, actor, row.root_page_id, { allowDeleted: true })
+  const lastRun = await db
+    .selectFrom('publish_runs')
+    .selectAll()
+    .where('site_id', '=', row.id)
+    .orderBy('created_at', 'desc')
+    .limit(1)
+    .executeTakeFirst()
   return {
     id: row.id,
     root: { id: row.root_page_id, title: access?.page.title ?? '', icon: access?.page.icon ?? null },
@@ -88,6 +95,7 @@ export async function toSite(db: Db, actor: Actor, row: SiteRow): Promise<Publis
     target: config.target,
     sshPublicKey: row.ssh_public_key,
     oldTargets: (await oldTargets(db, row.id)).map(toOldTarget),
+    lastRun: lastRun ? toRun(lastRun) : null,
   }
 }
 
@@ -153,8 +161,10 @@ async function checkSettings(
     throw badRequest('Folder targets are not available on this server (PUBLISH_FOLDER is not set).')
   if (settings.target.kind === 'folder' && settings.target.path.split('/').some((s) => s === '.' || s === '..'))
     throw badRequest('The folder must not contain "." or ".." segments.')
-  if (!/\{(slug|id|sourceId|path)\}/.test(settings.filePattern))
-    throw badRequest('The file pattern needs a placeholder such as {slug} or {path}, or every page gets the same file.')
+  if (!/\{(slug|id|sourceId|path|title)\}/.test(settings.filePattern))
+    throw badRequest(
+      'The file pattern needs a placeholder such as {title}, {slug} or {path}, or every page gets the same file.',
+    )
   const others = await tx.db.selectFrom('publish_sites').select(['name', 'config']).where('id', '<>', siteId).execute()
   for (const other of others)
     if (overlaps((other.config as unknown as SiteConfig).target, settings.target))
@@ -199,6 +209,8 @@ export async function createSite(ctx: AppContext, actor: Actor, input: SaveInput
       ? ownKey(input.sshPrivateKey)
       : generateSshKeyPair(`twigpage-site-${id.slice(0, 8)}`)
     const config = configOf(input)
+    // A key made just now is on no server yet: the first run waits for a change or for "Publish now".
+    const keyNotOnServer = input.target.kind === 'sftp' && !input.sshPrivateKey
     const row = await tx.db
       .insertInto('publish_sites')
       .values({
@@ -210,6 +222,7 @@ export async function createSite(ctx: AppContext, actor: Actor, input: SaveInput
         ssh_public_key: key.publicKey,
         enabled: input.enabled,
         created_by: actor.userId,
+        ...(keyNotOnServer ? { wanted: 0 } : {}),
       })
       .returningAll()
       .executeTakeFirstOrThrow()

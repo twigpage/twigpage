@@ -1,5 +1,5 @@
 import { useHotkeys, useMediaQuery } from '@mantine/hooks'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 import { Drawer } from '../lib/Modal.tsx'
@@ -11,6 +11,7 @@ import { ConnectionBanner } from './ConnectionBanner.tsx'
 import { PageSkeleton } from './PageSkeleton.tsx'
 import { Sidebar } from './Sidebar.tsx'
 import { SidebarResizer } from './SidebarResizer.tsx'
+import { SidePanelSlotContext } from './side-panel-slot.tsx'
 import { LeaveGuard, UnsentBanner } from './UnsentWork.tsx'
 import { useUi } from './ui-store.ts'
 import { usePlace } from './useCurrentPageId.ts'
@@ -23,6 +24,7 @@ export function Layout() {
   const isPhone = useMediaQuery(PHONE_QUERY, false, { getInitialValueInEffect: false })
   const { sidebarWidth, sidebarCollapsed, drawerOpen, setDrawerOpen, setSidebarCollapsed, openDialog } = useUi()
   const place = usePlace()
+  const [sidePanelSlot, setSidePanelSlot] = useState<HTMLElement | null>(null)
 
   // Navigating closes the drawer on phones, so the chosen page becomes visible.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on every navigation on purpose
@@ -63,11 +65,17 @@ export function Layout() {
       <div className="tp-main-column">
         <ConnectionBanner />
         <UnsentBanner />
-        <main id="tp-main" className="tp-main" tabIndex={-1}>
-          <Suspense fallback={<PageSkeleton />}>
-            <Outlet />
-          </Suspense>
-        </main>
+        <div className="tp-main-row">
+          <main id="tp-main" className="tp-main" tabIndex={-1}>
+            <SidePanelSlotContext value={sidePanelSlot}>
+              <Suspense fallback={<PageSkeleton />}>
+                <Outlet />
+              </Suspense>
+            </SidePanelSlotContext>
+          </main>
+          {/* Side panels of the page (comments, versions) are placed here, beside the scrolling content. */}
+          <div ref={setSidePanelSlot} className="tp-side-slot" />
+        </div>
       </div>
       <SearchDialog />
       <TrashDialog />

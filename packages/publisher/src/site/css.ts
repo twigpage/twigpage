@@ -88,6 +88,8 @@ img, video { max-width: 100%; height: auto; }
 .tp-sidebar details > summary::after { content: ""; width: .42rem; height: .42rem; margin-top: -.15rem; border-right: 1.5px solid var(--tp-muted); border-bottom: 1.5px solid var(--tp-muted); transform: rotate(-45deg); transition: transform .15s; }
 .tp-sidebar details[open] > summary::after { transform: rotate(45deg); }
 .tp-main { min-width: 0; padding: 2rem 0 4rem; max-width: 46rem; }
+/* A long word or address wraps instead of making the whole page scroll sideways. */
+.tp-main, .tp-sidebar, .tp-aside, .tp-footer { overflow-wrap: anywhere; }
 .tp-aside { position: sticky; top: 3.5rem; align-self: start; padding: 2rem 0; font-size: .88rem; max-height: calc(100vh - 3.5rem); overflow-y: auto; }
 .tp-aside h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tp-muted); margin: 0 0 .6rem; }
 .tp-toc ul { list-style: none; margin: 0; padding: 0; }
@@ -176,6 +178,8 @@ details.tp-toggle > :not(summary) { margin-left: 1.25rem; }
 /* Beats the width classes of the style sheet, which also carry !important. */
 @media (max-width: 40rem) { .tp-content .tp-columns[class] { grid-template-columns: minmax(0, 1fr) !important; } }
 .tp-table { margin: 1.2em 0; overflow-x: auto; border: 1px solid var(--tp-border); border-radius: var(--tp-radius); }
+/* Cells keep their words whole where they can: a wide table scrolls in its box rather than squeezing every column. */
+.tp-table :is(th, td, caption) { overflow-wrap: break-word; }
 .tp-table table { border-collapse: collapse; width: 100%; font-size: .94rem; }
 .tp-table caption { text-align: left; font-weight: 600; padding: .6rem .8rem; }
 .tp-table th, .tp-table td { padding: .5rem .8rem; border-bottom: 1px solid var(--tp-border); border-right: 1px solid var(--tp-border); vertical-align: top; text-align: left; }
@@ -196,6 +200,8 @@ details.tp-toggle > :not(summary) { margin-left: 1.25rem; }
 .tp-diagram svg { max-width: 100%; height: auto; }
 @media (prefers-color-scheme: dark) { .tp-diagram > svg { background: #f6f6f3; border-radius: var(--tp-radius); padding: .75rem; } }
 .tp-math { margin: 1.2em 0; overflow-x: auto; overflow-y: hidden; }
+/* Hidden text for screen readers is placed within its scrolling box, not on the page, which it would widen. */
+.tp-table, .tp-code pre, .tp-diagram, .tp-math { position: relative; }
 .tp-bookmark { display: flex; flex-direction: column; gap: .15rem; margin: 1em 0; padding: .85rem 1rem; border: 1px solid var(--tp-border); border-radius: var(--tp-radius); text-decoration: none; color: var(--tp-text); }
 .tp-bookmark:hover { border-color: var(--tp-accent); }
 .tp-bookmark-title { font-weight: 600; }
@@ -223,6 +229,10 @@ details.tp-toggle > :not(summary) { margin-left: 1.25rem; }
 .tp-c-green { color: #448361; } .tp-c-blue { color: #337ea9; } .tp-c-purple { color: #9065b0; } .tp-c-pink { color: #c14c8a; } .tp-c-red { color: #d44c47; }
 .tp-bg-gray { background: #f1f1ef; } .tp-bg-brown { background: #f4eeee; } .tp-bg-orange { background: #fbecdd; } .tp-bg-yellow { background: #fbf3db; }
 .tp-bg-green { background: #edf3ec; } .tp-bg-blue { background: #e7f3f8; } .tp-bg-purple { background: #f6f3f9; } .tp-bg-pink { background: #faf1f5; } .tp-bg-red { background: #fdebec; }
+/* Text on a coloured background keeps a little distance from the edge of the colour. */
+.tp-content :is(p, h1, h2, h3, h4, h5, h6, li)[class*="tp-bg-"] { padding: .15em .5em; border-radius: 6px; }
+.tp-content li.tp-check[class*="tp-bg-"] { padding-left: 2.1rem; }
+.tp-check[class*="tp-bg-"] > .tp-checkbox { left: .45rem; }
 @media (prefers-color-scheme: dark) {
   .tp-c-gray { color: #9b9b9b; } .tp-c-brown { color: #ba856f; } .tp-c-orange { color: #c77d48; } .tp-c-yellow { color: #ca9849; }
   .tp-c-green { color: #529e72; } .tp-c-blue { color: #5e87c9; } .tp-c-purple { color: #9d68d3; } .tp-c-pink { color: #d15796; } .tp-c-red { color: #df5452; }
