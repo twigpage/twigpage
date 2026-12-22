@@ -44,6 +44,8 @@ off.
 - Every run is listed with the number of pages, uploaded and removed files, warnings (with the page and the reason) and
   the error. Creating, changing and deleting a site is written to the audit log.
 - Deleting a site can remove its files from the target too. Without that option the files stay where they are.
+  Folders that removed files leave empty are removed as well, after a run and when a site is taken away; a folder
+  that holds anything else stays.
 
 ## Taking a site or a page offline
 

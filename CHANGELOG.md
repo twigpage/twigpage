@@ -73,6 +73,8 @@ First version:
   diagrams name the page. A page's share dialog says "Last attempt" for a run that failed, not "Last published". The
   compose file passes on `OUTBOUND_ALLOW`, for SFTP servers in your own network. The nginx example of the publishing
   guide sends an address with a slash at its end on to the page and answers for a folder with the site's 404 page.
+  Folders that removed files leave empty are removed from the target, so a site that is deleted with its files, or
+  moved to another target, leaves nothing behind.
 - Optional traces and metrics for an OpenTelemetry collector.
 - Import from another wiki product.
 - Licence: GNU Affero General Public License, version 3. The sign-in page and the settings link the source code

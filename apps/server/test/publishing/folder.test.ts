@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PagePublishing } from '@twigpage/schema/api'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -154,6 +154,8 @@ describe('publishing to a folder', () => {
   it('removes the files when the site is deleted with them', async () => {
     await t.admin.ok('DELETE', `/publish/sites/${siteId}?removeFiles=true`)
     expect([...(await readTree(out())).keys()]).toEqual([])
+    // Nor do empty folders stay behind; the site folder itself was there before and stays.
+    expect(await readdir(out())).toEqual([])
     expect((await t.admin.request('GET', `/publish/sites/${siteId}`)).status).toBe(404)
   })
 })

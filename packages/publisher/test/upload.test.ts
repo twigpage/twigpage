@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
@@ -119,6 +119,38 @@ describe('upload to a folder', () => {
     expect(manifest.pending).toEqual([])
   })
 
+  it('removes the folders that removed files left empty, and no others', async () => {
+    const dir = await tempFolder()
+    const deep = [
+      ...site('1'),
+      file('guide/advanced/tuning/cache.html', '<p>cache</p>', 'page'),
+      file('guide/advanced/intro.html', '<p>intro</p>', 'page'),
+      file('pagefind/fragment/a.pf', 'a', 'meta'),
+    ]
+    await upload(localTarget(dir), deep, null)
+    // Somebody else's file in a folder of the site: the folder is not ours alone.
+    await mkdir(join(dir, 'pagefind/fragment'), { recursive: true })
+    await writeFile(join(dir, 'pagefind/fragment/kept-by-hand.txt'), 'x')
+    const folders = async () =>
+      (await readdir(dir, { recursive: true, withFileTypes: true }))
+        .filter((e) => e.isDirectory())
+        .map((e) => relative(dir, join(e.parentPath, e.name)))
+        .sort()
+    expect(await folders()).toEqual(
+      ['assets', 'guide', 'guide/advanced', 'guide/advanced/tuning', 'media', 'pagefind', 'pagefind/fragment'].sort(),
+    )
+
+    await upload(localTarget(dir), site('1'), null)
+    // `guide` still has a page; `pagefind/fragment` still has the file put there by hand.
+    expect(await folders()).toEqual(['assets', 'guide', 'media', 'pagefind', 'pagefind/fragment'].sort())
+
+    // A site that is taken away leaves only what was never its own.
+    const gone = await upload(localTarget(dir), [], null)
+    expect(gone.deleted).toBe(5)
+    expect(await folders()).toEqual(['pagefind', 'pagefind/fragment'])
+    expect(await listFiles(dir)).toEqual([MANIFEST_PATH, 'pagefind/fragment/kept-by-hand.txt'].sort())
+  })
+
   it('finishes a broken-off run with the next one', async () => {
     const dir = await tempFolder()
     await upload(localTarget(dir), site('1'), null)
@@ -217,6 +249,17 @@ describe('upload over SFTP', () => {
       expect([...server.files.keys()].some((name) => name.endsWith('.tp-upload'))).toBe(false)
       expect(server.log.some((line) => line.startsWith('POSIX_RENAME'))).toBe(posixRename)
       expect(server.log.some((line) => line.startsWith('RENAME'))).toBe(!posixRename)
+
+      // Taking the site away removes its folders too, and the same connection can fill them again afterwards.
+      const third = await connect()
+      await upload(third, [], null)
+      expect([...server.files.keys()].filter((name) => !name.endsWith('manifest.json'))).toEqual([])
+      expect([...server.folders].filter((folder) => folder.startsWith('/srv/site/'))).toEqual([])
+      expect(server.folders.has('/srv/site')).toBe(true)
+      await upload(third, site('3'), null)
+      await third.close()
+      expect(server.files.get('/srv/site/guide/setup.html')?.toString()).toBe('<p>setup</p>')
+      expect(server.folders.has('/srv/site/guide')).toBe(true)
     })
   }
 

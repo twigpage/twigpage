@@ -145,6 +145,18 @@ export async function sftpTarget(options: SftpOptions): Promise<UploadTarget> {
         if (!isMissing(error)) throw error
       })
     },
+    async removeEmptyFolder(path) {
+      const folder = full(path)
+      try {
+        await call<void>(`Removing the folder ${path}`, (done) => sftp.rmdir(folder, (error) => done(error)))
+        // Gone: a later write into it has to create it again.
+        for (const known of folders) if (known === folder || known.startsWith(`${folder}/`)) folders.delete(known)
+      } catch (error) {
+        // The server's answer (not empty, missing, not allowed) leaves the folder there. A connection that is gone
+        // or does not answer has no such status and stops the run like every other step.
+        if (typeof (error as { code?: unknown })?.code !== 'number') throw error
+      }
+    },
     async close() {
       sftp.end()
       client.end()

@@ -72,6 +72,8 @@ describe('publishing over SFTP', () => {
     expect(test).toEqual({ ok: true, hostKeyFingerprint: server.hostFingerprint, error: null })
     await t.admin.ok('DELETE', `/publish/sites/${site.id}?removeFiles=true`)
     expect(filesBelow('/srv/site')).toEqual([])
+    // Nor do empty folders stay behind.
+    expect([...server.folders].filter((folder) => folder.startsWith('/srv/site/'))).toEqual([])
   })
 
   it('waits with the first run of a site whose key it made until somebody chooses Publish now', async () => {

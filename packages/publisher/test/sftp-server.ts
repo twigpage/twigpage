@@ -172,6 +172,16 @@ export async function startSftpServer(options: Options): Promise<MemorySftpServe
       folders.add(normal)
       sftp.status(id, STATUS_CODE.OK)
     })
+    sftp.on('RMDIR', (id, path) => {
+      const normal = posix.normalize(path)
+      log.push(`RMDIR ${normal}`)
+      if (!folders.has(normal)) return sftp.status(id, STATUS_CODE.NO_SUCH_FILE)
+      // Like a real server: a folder that holds something is not removed.
+      if ([...files.keys(), ...folders].some((name) => name.startsWith(`${normal}/`)))
+        return sftp.status(id, STATUS_CODE.FAILURE)
+      folders.delete(normal)
+      sftp.status(id, STATUS_CODE.OK)
+    })
     sftp.on('REMOVE', (id, path) => {
       const normal = posix.normalize(path)
       log.push(`REMOVE ${normal}`)

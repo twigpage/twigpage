@@ -66,6 +66,7 @@ export async function openPlace(ctx: AppContext, place: Place, check: () => Prom
     write: guarded((path, content) => target.write(path, content)),
     rename: guarded((from, to) => target.rename(from, to)),
     remove: guarded((path) => target.remove(path)),
+    ...(target.removeEmptyFolder ? { removeEmptyFolder: guarded((path) => target.removeEmptyFolder!(path)) } : {}),
     close: () => target.close(),
   }
 }

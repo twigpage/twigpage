@@ -83,8 +83,9 @@ async function writeManifest(
 
 /**
  * Brings the target up to date with the built files. Only changed files are sent, each under a temporary name and
- * then renamed, in the order assets, pages, navigation and search; removed files go last. Progress is saved on the
- * target after every step, so a run that breaks off is finished by the next one.
+ * then renamed, in the order assets, pages, navigation and search; removed files go last, and after them the folders
+ * they left empty. Progress is saved on the target after every step, so a run that breaks off is finished by the
+ * next one.
  *
  * `previous` is the manifest of the last successful run, used when the target has no manifest of its own.
  */
@@ -155,6 +156,16 @@ export async function upload(
     remote.pending = []
     await save()
     report()
+  }
+  // Folders that the removals left empty go too, the deepest first, so that a site which is taken away leaves
+  // nothing behind. A folder that still holds something stays.
+  if (target.removeEmptyFolder) {
+    const folders = new Set<string>()
+    for (const path of deletions)
+      for (let at = path.lastIndexOf('/'); at > 0; at = path.lastIndexOf('/', at - 1)) folders.add(path.slice(0, at))
+    const depth = (folder: string) => folder.split('/').length
+    for (const folder of [...folders].sort((a, b) => depth(b) - depth(a) || (a < b ? -1 : 1)))
+      await target.removeEmptyFolder(checkRelativePath(folder))
   }
   if (!steps.length && !deletions.length) await save()
   return { uploaded, deleted, unchanged: plan.unchanged, manifest: { ...remote.files } }

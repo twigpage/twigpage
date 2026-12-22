@@ -183,6 +183,7 @@ export async function folderTarget(root: string, path: string): Promise<UploadTa
     write: (p, content) => guarded([p], () => inner.write(p, content)),
     rename: (from, to) => guarded([from, to], () => inner.rename(from, to)),
     remove: (p) => guarded([p], () => inner.remove(p)),
+    removeEmptyFolder: (p) => guarded([p], () => inner.removeEmptyFolder!(p)),
     close: () => inner.close(),
   }
 }

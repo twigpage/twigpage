@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 import { checkRelativePath, type UploadTarget } from './target.ts'
 
@@ -32,6 +32,14 @@ export function localTarget(root: string): UploadTarget {
     },
     async remove(path) {
       await rm(full(path), { force: true })
+    },
+    async removeEmptyFolder(path) {
+      try {
+        await rmdir(full(path))
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code !== 'ENOTEMPTY' && code !== 'EEXIST' && code !== 'ENOENT' && code !== 'ENOTDIR') throw error
+      }
     },
     async close() {},
   }

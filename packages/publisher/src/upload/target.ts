@@ -8,6 +8,11 @@ export interface UploadTarget {
   rename(from: string, to: string): Promise<void>
   /** Removes a file; a missing file is not an error. */
   remove(path: string): Promise<void>
+  /**
+   * Removes a folder if it is empty. A folder that holds something, that is missing or that the target does not let
+   * go stays, without an error. A target that cannot remove folders leaves this out.
+   */
+  removeEmptyFolder?(path: string): Promise<void>
   close(): Promise<void>
 }
 
