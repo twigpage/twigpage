@@ -1,5 +1,5 @@
 import type { Transaction } from 'kysely'
-import { sql } from 'kysely'
+import { CompiledQuery } from 'kysely'
 import type pg from 'pg'
 import { PgBoss } from 'pg-boss'
 import type { Logger } from 'pino'
@@ -164,10 +164,15 @@ export class PgBossJobs implements JobService {
   }
 }
 
-/** Runs a statement of pg-boss on the connection of a Kysely transaction. */
-async function executeIn(trx: Transaction<DB>, text: string, values: unknown[] = []): Promise<{ rows: unknown[] }> {
-  const parts = text.split(/\$(\d+)/)
-  const fragments = parts.map((part, i) => (i % 2 === 0 ? sql.raw(part) : sql`${values[Number(part) - 1]}`))
-  const { rows } = await sql.join(fragments, sql.raw('')).execute(trx)
+/**
+ * Runs a statement of pg-boss on the connection of a Kysely transaction: its text as it is, with its numbered
+ * parameters. Nothing here reads the SQL, so a `$1` inside a string or one that occurs twice stays what it was.
+ */
+export async function executeIn(
+  trx: Transaction<DB>,
+  text: string,
+  values: readonly unknown[] = [],
+): Promise<{ rows: unknown[] }> {
+  const { rows } = await trx.executeQuery(CompiledQuery.raw(text, [...values]))
   return { rows: rows as unknown[] }
 }
