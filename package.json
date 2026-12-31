@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "pnpm -r --parallel --stream run dev",
     "build": "pnpm -r run build",
-    "typecheck": "pnpm -r run typecheck",
+    "typecheck": "pnpm -r run typecheck && tsc -p tests/backup",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",

@@ -1,0 +1,53 @@
+# Add-on to deploy/compose.yaml for the backup test. `run.sh` puts it next to compose.yaml as compose.override.yaml, the
+# name Compose reads by itself, so that backup.sh and restore.sh run with plain `docker compose` as at an operator.
+# It adds a test sign-in provider and the program that checks, and publishes no port: everything talks inside the
+# project's network, so the test needs no free port and no host name of the machine.
+services:
+  app:
+    environment:
+      OIDC_ALLOW_HTTP: "true"
+      ADMIN_GROUPS: twigpage-admins
+      # The checking program receives the webhooks.
+      OUTBOUND_ALLOW: twigpage-backuptest-runner
+    ports: !reset []
+    networks:
+      outer: { aliases: [twigpage-backuptest-app] }
+      internal: {}
+    depends_on:
+      sign-in: { condition: service_healthy }
+  sign-in:
+    image: ${BACKUP_TEST_NODE_IMAGE:-node:24-bookworm-slim}
+    command: ["node", "/repo/tests/backup/sign-in-provider.ts"]
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL}
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+    # The repository with installed packages.
+    volumes: ["${BACKUP_TEST_REPOSITORY:?path of the repository}:/repo:ro"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch(process.env.OIDC_ISSUER+'/.well-known/openid-configuration').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 2s
+      retries: 60
+    networks:
+      outer: { aliases: [twigpage-backuptest-sign-in] }
+    restart: unless-stopped
+  # Started by run.sh for each step with `docker compose run`, never by `up`.
+  runner:
+    image: ${BACKUP_TEST_NODE_IMAGE:-node:24-bookworm-slim}
+    profiles: [test]
+    entrypoint: ["node", "/repo/tests/backup/check.ts"]
+    environment:
+      APP_URL: ${PUBLIC_URL}
+      WEBHOOK_URL: http://twigpage-backuptest-runner:8080/
+    volumes:
+      - "${BACKUP_TEST_REPOSITORY}:/repo:ro"
+      # The folder of the whole test: state between the steps, and the backups to look into.
+      - "${BACKUP_TEST_WORK:?work folder of the test}:/work"
+    networks:
+      outer: { aliases: [twigpage-backuptest-runner] }

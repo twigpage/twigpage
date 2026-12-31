@@ -66,7 +66,7 @@ Back up three things:
 
 1. **PostgreSQL**: pages, versions, permissions, users.
 2. **File storage**: uploaded files.
-3. **`secrets/master_key`** and the rest of `secrets` (once, when you create them).
+3. **`secrets/master_key`** and the rest of `secrets`, and your `.env` (once, when you create them).
 
 `./backup.sh` makes the first two:
 
@@ -76,6 +76,11 @@ Back up three things:
 ```
 
 It writes `backups/<time>/` with `database.dump`, `files/` and checksums. Copy that folder to another machine.
+`BACKUP_DIR=/srv/backups ./backup.sh` writes below another folder; a relative path there is relative to the folder of
+the script, wherever you start it from.
+
+If the script ends with an error, it says `Backup failed: <folder> is incomplete`. That folder has no `SHA256SUMS`, and
+`restore.sh` refuses it: delete it. With `--stop` the app is started again in any case.
 
 Both parts must come from the same point in time. Without stopping the app this is safe as long as the database is
 dumped first and the files after it, which the script does: deleted files stay in storage for `FILE_RETENTION_DAYS`
@@ -85,22 +90,39 @@ than that value, or raise it. Use `--stop` when you want no doubt, for example b
 If you use other tools: dump with `pg_dump --format=custom`, copy the bucket with any S3 client, database first.
 Do not copy the files of a running PostgreSQL or RustFS data folder.
 
+**What a backup needs besides its folder.** The dump holds no password of PostgreSQL and no key of the storage, so a
+new server may have new ones. It does need the old `secrets/master_key`: the app encrypts the secrets entered in it
+with that key (the signing secrets of webhooks, the SSH keys of publishing targets, the tokens of running imports).
+With another key everything else works, but webhooks are no longer sent and publishing over SFTP fails, until each
+webhook gets a new secret (`POST /api/v1/webhooks/<id>/secret`) and each website a new key.
+
 ## Restore
 
 ```
 ./restore.sh backups/20250101T020000Z
 ```
 
-This stops the app, replaces the database with the dump, copies the files back and starts the app. Files that exist
-only in storage (uploaded after the backup) stay at first; they are harmless, and the app removes them when they are
-older than `FILE_RETENTION_DAYS`. It asks nothing: the current database is gone afterwards.
+This checks the backup, stops the app, replaces the database with the dump, copies the files back and starts the app.
+It asks nothing: the current database is gone afterwards. A relative path is relative to the folder of the script.
+
+It refuses a backup whose `database.dump` does not match its checksum, that has no `SHA256SUMS` (an incomplete
+backup), or whose `files` folder holds another number of files than `file-count` says, and then changes nothing. The
+checksum covers only the dump; the files are counted, not compared. If a later step fails, the app stays stopped: fix
+the cause and run the script again.
+
+The app is down from the start of the script until it is ready again: about 20 seconds with little data, more with a
+large dump and with many files to copy back (only files that are missing in the storage or differ in size are copied).
+
+Files uploaded after the backup stay in the storage. The restored database does not know them, so nobody sees them,
+and the weekly clean-up removes them once they are older than `FILE_RETENTION_DAYS` (see the table below). Files that
+were deleted after the backup come back with it.
 
 Browsers that still have a page open know changes the restored database does not have. Nothing of them comes back into
 the page: they must load the page again, and people are offered their own unsaved text for copying.
 
-On a new server: install as usual (`generate-secrets.sh` is **not** run;
-copy your old `secrets` folder, especially `master_key`), start `postgres` and `storage` with
-`docker compose up -d postgres storage`, then run `restore.sh`.
+On a new server: install as usual, but do not run `generate-secrets.sh`: copy your old `secrets` folder, at least
+`master_key` (see above), and your `.env`. Start `postgres` and `storage` with `docker compose up -d postgres storage`,
+then run `restore.sh`. It creates and starts the app at the end.
 
 Check afterwards: sign in, open a page with files, and look at the version history of a page.
 

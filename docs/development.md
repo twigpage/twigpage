@@ -161,6 +161,7 @@ it also saves a picture of each, in light and dark, wide and narrow.
 | `tests/load/live-editing.ts` | Many agents and typists; everything written must be stored exactly once.                               | `node --import tsx tests/load/live-editing.ts --duration 600`      |
 | `tests/load/import.ts`       | Import of a large workspace, twice.                                                                    | `node --import tsx tests/load/import.ts`                           |
 | `tests/soak/stack/run.sh`    | The complete installation from an image: agents through MCP, people in real browsers, faults. Scheduled. | `SOAK_IMAGE=twigpage:test tests/soak/stack/run.sh`, see `tests/soak/README.md` |
+| `tests/backup/run.sh`        | `deploy/backup.sh` and `deploy/restore.sh` for real: backup, damage, restore in place and on a new server, then compare. | `BACKUP_TEST_IMAGE=twigpage:test tests/backup/run.sh`, see `tests/backup/README.md` |
 
 The random runs print their seed. The same seed makes the same decisions again, though not at exactly the same moments.
 
