@@ -27,7 +27,6 @@ import {
   setSpaceGrants,
   visible,
 } from '../permissions/index.ts'
-import { rebuildLanguage } from '../search/language.ts'
 import { keyAfter } from './positions.ts'
 import { IN_TREE, type NodeRow, nodeColumns, nodesFor, toTreeNodes, visibleAncestors } from './view.ts'
 
@@ -188,7 +187,8 @@ export const spaceRoutes: Routes = (api, ctx) => {
             .where('id', '=', id)
             .executeTakeFirstOrThrow()
           await tx.db.updateTable('spaces').set(changes).where('id', '=', id).execute()
-          if (language !== undefined && language !== before.language) await rebuildLanguage(ctx, tx, { spaceId: id })
+          if (language !== undefined && language !== before.language)
+            await ctx.search.rebuildLanguage(tx, { spaceId: id })
           await tx.emit('space.changed', { spaceId: id })
           const fields = Object.entries(changes)
             .filter(([key, value]) => before[key as keyof typeof before] !== value)

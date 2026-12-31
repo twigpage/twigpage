@@ -1,10 +1,10 @@
 import type { RelatedPage, SearchMatch } from '@twigpage/schema/api'
 import { type RawBuilder, sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
+import { linkedIn, withLinks } from '../core/link-marks.ts'
 import type { Db } from '../db/index.ts'
 import { visible, visibleAncestors } from '../permissions/index.ts'
 import { type Expanded, expand, MIN_INSIDE, similar, wordsOf } from './expand.ts'
-import { linkedIn, withLinks } from './links.ts'
 import { type Term, termsOf, withoutQuotes } from './terms.ts'
 
 export interface SearchOptions {

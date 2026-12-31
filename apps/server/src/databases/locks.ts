@@ -1,10 +1,10 @@
 import { sql } from 'kysely'
 import { notFound } from '../core/errors.ts'
+import { lockTree } from '../core/locks.ts'
 import type { Tx } from '../core/transaction.ts'
-import { lockTree } from '../pages/lock.ts'
 import { loadSchema, type Schema } from './model.ts'
 
-/** Locks of rows in `databases`. Where they stand in the order of all locks is written down at `lockTree`. */
+/** Locks of rows in `databases`. Where they stand in the order of all locks is written down in `core/locks.ts`. */
 
 /**
  * Locks databases against other schema changes and against value changes (which take KEY SHARE, see `holdSchema`).

@@ -100,6 +100,9 @@ export function fakeServices(): Fakes {
     async copySchema(_tx, from, to) {
       calls.push(`databases.copySchema ${from} ${to}`)
     },
+    // Without schemas (see `create`) there is nothing to link.
+    async keepSchemas() {},
+    async linkCopies() {},
   }
 
   const notifications: AppContext['notifications'] = {

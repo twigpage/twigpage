@@ -1,7 +1,8 @@
 import type { Grant } from '@twigpage/schema/api'
 import type { App } from '../app.ts'
-import { createSession, SESSION_COOKIE } from '../auth/sessions.ts'
+import { createSession } from '../auth/sessions.ts'
 import { newId } from '../core/ids.ts'
+import { SESSION_COOKIE } from '../core/sessions.ts'
 import { createExampleDatabases } from './example-databases.ts'
 import { TEST_PEOPLE } from './provider.ts'
 

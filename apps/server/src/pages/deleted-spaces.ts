@@ -5,12 +5,12 @@ import { systemActor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest, conflict, notFound } from '../core/errors.ts'
 import { chunks } from '../core/lists.ts'
+import { lockTree } from '../core/locks.ts'
 import { afterCursor } from '../core/outbox.ts'
 import type { Api, Routes } from '../core/routes.ts'
 import type { Tx } from '../core/transaction.ts'
 import type { Db } from '../db/index.ts'
 import { requireAdmin, roleOnTarget } from '../permissions/index.ts'
-import { lockTree } from './lock.ts'
 import { removePages } from './service.ts'
 
 /**

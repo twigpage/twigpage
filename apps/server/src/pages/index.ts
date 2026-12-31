@@ -6,9 +6,7 @@ import { pageRoutes } from './routes.ts'
 import { spaceRoutes } from './spaces.ts'
 import { verificationRoutes } from './verification.ts'
 
-/** For other modules: databases create their page with `createPage(tx, ctx, { ..., kind: 'database' })`. */
-export { setPositions } from './positions.ts'
-export { createPage, createRows, type NewPage, trashPage, updatePage } from './service.ts'
+export { createPageService } from './service.ts'
 
 export const routes: Routes = async (api, ctx) => {
   await spaceRoutes(api, ctx)

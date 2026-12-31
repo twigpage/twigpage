@@ -18,8 +18,13 @@ Packages export TypeScript source. The server is bundled with esbuild, the web a
 ## Server
 
 - `src/app.ts` builds the application, `src/modules.ts` lists the modules, `src/config.ts` has every setting.
-- One folder per module. Modules use each other only through the interfaces in `src/core/services.ts`, through
-  `src/permissions`, or through events. Never import from another module's folder otherwise.
+- `src/core`, `src/db` and `src/permissions` are shared by all modules and import only each other and `src/config.ts`.
+  Every other folder is a module and imports only from itself, those three and `src/config.ts`. What a module needs
+  from another one comes through `ctx` (the interfaces in `src/core/services.ts`) or through events. `src/app.ts`,
+  `src/modules.ts`, `src/main.ts` and the development tools in `src/dev` put the application together and may import
+  anything; nothing else imports them. `pnpm check:modules` checks this.
+- The services in `src/core/services.ts` are `ctx.docs`, `ctx.files`, `ctx.jobs`, `ctx.mail`, `ctx.notifications`,
+  `ctx.databases`, `ctx.pages`, `ctx.search`, `ctx.auth` and `ctx.users`.
 - **Routes** are functions of type `Routes` (`core/routes.ts`). Paths are relative to `/api/v1`. Every route declares
   zod types for parameters, body and answer from `@twigpage/schema/api`. The answer type removes everything that is not
   listed, which protects against leaking columns.
@@ -33,12 +38,15 @@ Packages export TypeScript source. The server is bundled with esbuild, the web a
 - **What must not get lost** after a change (webhooks, publishing) reads the stored events with `consumeEvents`.
   `consumeAll` also leaves out an event that keeps failing, so that it does not hold up the ones after it.
 - **Structural changes of the tree** (create, move, delete, restore, purge) take `pg_advisory_xact_lock` with the key
-  in `pages/lock.ts`, so loops and wrong access roots cannot arise from simultaneous moves. The order in which
+  in `core/locks.ts`, so loops and wrong access roots cannot arise from simultaneous moves. The order in which
   transactions take this lock and others is written there; keep to it, or two of them can wait for each other.
-- **Content** is only reachable through `ctx.docs`. Nothing else reads or writes `page_docs`.
+- **Content** is only reachable through `ctx.docs`: nothing else reads or writes the stored document
+  (`page_docs.state`). Other modules read from that table only whether and when a document changed (`revision`,
+  `updated_at`), and `search` keeps the search columns of the next point.
 - `search_text`, `search_vector` and `page_links` are derived. They serve search and backlinks and decide nothing.
-- **Traces and metrics** (optional, `src/telemetry`): work worth measuring runs in `ctx.telemetry.step(…)`. Its types take
-  only names from the code, ids, counts and codes. Nothing people wrote may leave the server this way.
+- **Traces and metrics** (optional, `src/telemetry`): work worth measuring runs in `ctx.telemetry.step(…)`. Its types
+  (`core/telemetry.ts`) take only names from the code, ids, counts and codes. Nothing people wrote may leave the server
+  this way.
 - Errors for the caller are `AppError`s. Anything else becomes "Something went wrong" with the details in the log.
 - Database changes: a new numbered file in `src/db/migrations`, and the types in `src/db/types.ts`. Before the first
   release `0001_initial.sql` may still be changed.

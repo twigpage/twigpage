@@ -3,9 +3,9 @@ import { type RawBuilder, sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
 import { grantsWithNames } from '../core/audit-names.ts'
 import { badRequest, forbidden, notFound } from '../core/errors.ts'
+import { lockTree } from '../core/locks.ts'
 import type { Tx } from '../core/transaction.ts'
 import type { Db, PageRow } from '../db/index.ts'
-import { lockTree } from '../pages/lock.ts'
 
 /**
  * The only place that decides who may do what. HTTP API, live editing, search, files, webhooks, MCP and publishing all

@@ -27,17 +27,13 @@ import { AppError, notFound } from '../core/errors.ts'
 import { randomToken, sha256 } from '../core/ids.ts'
 import { removeOldKeys } from '../core/repeated.ts'
 import type { Routes } from '../core/routes.ts'
+import { SESSION_COOKIE } from '../core/sessions.ts'
+import { VERSION } from '../core/version.ts'
 import { createProvider, ProviderUnavailable } from './oidc.ts'
-import {
-  createSession,
-  endSession,
-  issueToken,
-  listTokens,
-  removeExpired,
-  revokeToken,
-  SESSION_COOKIE,
-} from './sessions.ts'
+import { createSession, endSession, issueToken, listTokens, removeExpired, revokeToken } from './sessions.ts'
 import { profileFromClaims, signIn, unverifiedAdminEmail } from './sign-in.ts'
+
+export { createAuthService } from './service.ts'
 
 export const LOGIN_COOKIE = 'twigpage_login'
 const LOGIN_MINUTES = 10
@@ -50,10 +46,6 @@ const signInLimit = {
   // The general limit only counts tokens; sign-in counts every request.
   allowList: () => false,
 }
-
-declare const __TWIGPAGE_VERSION__: string | undefined
-/** Set by the build; `development` when the server runs from source. */
-export const VERSION = typeof __TWIGPAGE_VERSION__ === 'string' ? __TWIGPAGE_VERSION__ : 'development'
 
 /**
  * Only paths on this site, so that the sign-in cannot be used to send people elsewhere. `//host` and `/\host` are

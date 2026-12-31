@@ -8,8 +8,8 @@ import type { Db } from '../db/index.ts'
  *
  * 1. the tree, with this function, also before a change that only may move, delete or create pages at its end, and
  *    before every change of `grants`;
- * 2. rows in `databases`, ordered by id and all at once: `lockSchemas` and `holdSchema`;
- * 3. relations (`lockRelation`), ordered by their key;
+ * 2. rows in `databases`, ordered by id and all at once: `lockSchemas` and `holdSchema` in `src/databases`;
+ * 3. relations (`lockRelation` in `src/databases`), ordered by their key;
  * 4. rows in `pages`, ordered by id;
  * 5. everything else.
  *

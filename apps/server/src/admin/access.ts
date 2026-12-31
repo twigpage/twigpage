@@ -3,8 +3,8 @@ import type { Actor } from '../core/actor.ts'
 import { currentNames } from '../core/audit-names.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest, notFound } from '../core/errors.ts'
+import { lockTree } from '../core/locks.ts'
 import type { Db } from '../db/index.ts'
-import { lockTree } from '../pages/lock.ts'
 import { setPageGrants, setSpaceGrants } from '../permissions/index.ts'
 
 async function grantsOf(db: Db, targetId: string): Promise<Grant[]> {

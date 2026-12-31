@@ -19,9 +19,6 @@ export class PublishError extends Error {
   }
 }
 
-/** In the error of a run that should have emptied the site. Such a run is always repeated. */
-export const STILL_ONLINE = 'Files are still online although they should not be'
-
 const NETWORK_CODES = new Set([
   'ECONNREFUSED',
   'ECONNRESET',

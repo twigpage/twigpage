@@ -11,9 +11,9 @@ import {
   SCHEMA_VERSION,
 } from '@twigpage/schema/editor'
 import { type WebSocket, WebSocketServer } from 'ws'
-import { actorForUser, authenticateSession, authenticateToken, SESSION_COOKIE } from '../auth/sessions.ts'
 import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
+import { SESSION_COOKIE } from '../core/sessions.ts'
 import { pageAccess } from '../permissions/index.ts'
 import { isTooDeep } from './depth.ts'
 import { type Browsers, type LiveContext, type LiveDocs, refusal } from './live.ts'
@@ -326,9 +326,9 @@ export class Connections implements Browsers {
         const { token: apiToken } = parsed
         const session = own.sessionToken
         const auth = apiToken
-          ? await reading(() => authenticateToken(this.#ctx, apiToken))
+          ? await reading(() => this.#ctx.auth.authenticateToken(apiToken))
           : session
-            ? await reading(() => authenticateSession(this.#ctx, session))
+            ? await reading(() => this.#ctx.auth.authenticateSession(session))
             : null
         if (!auth) throw refusal(COLLAB_REASONS.unauthenticated)
         if (!UUID.test(documentName)) throw refusal(COLLAB_REASONS.noAccess)
@@ -531,7 +531,7 @@ export class Connections implements Browsers {
 
   async #verdict(live: LiveConn): Promise<{ revoke: string | null }> {
     if (!(await this.#credentialsValid([live])).has(live)) return { revoke: COLLAB_REASONS.noAccess }
-    const base = await actorForUser(this.#ctx.db, live.actor.userId!)
+    const base = await this.#ctx.auth.actorForUser(live.actor.userId!)
     if (!base) return { revoke: COLLAB_REASONS.noAccess }
     const actor: Actor = {
       ...base,

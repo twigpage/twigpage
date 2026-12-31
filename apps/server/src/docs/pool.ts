@@ -2,7 +2,7 @@ import { availableParallelism } from 'node:os'
 import { Worker } from 'node:worker_threads'
 import type { Logger } from 'pino'
 import { AppError } from '../core/errors.ts'
-import { type Note, type Telemetry, telemetryOff } from '../telemetry/index.ts'
+import { type Note, type Telemetry, telemetryOff } from '../core/telemetry.ts'
 import type { Results, Task, TaskError } from './tasks.ts'
 
 /**

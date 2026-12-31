@@ -2,6 +2,7 @@ import { AccessInfo, type Grant, type GrantWithName, Id, roleAtLeast, SaveGrants
 import { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
 import { notFound } from '../core/errors.ts'
+import { lockTree } from '../core/locks.ts'
 import type { Routes } from '../core/routes.ts'
 import { stale } from '../core/stale.ts'
 import type { Tx } from '../core/transaction.ts'
@@ -16,7 +17,6 @@ import {
   setPageGrants,
   setSpaceGrants,
 } from '../permissions/index.ts'
-import { lockTree } from './lock.ts'
 
 const Params = z.object({ id: Id })
 

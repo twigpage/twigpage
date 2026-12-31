@@ -1,22 +1,13 @@
-import {
-  type CreatePage,
-  type MovePage,
-  PageCover,
-  type PageKind,
-  type PropertyValue,
-  roleAtLeast,
-  Title,
-  type UpdatePage,
-} from '@twigpage/schema/api'
+import { type MovePage, PageCover, roleAtLeast, Title, type UpdatePage } from '@twigpage/schema/api'
 import { sql } from 'kysely'
-import type { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
 import { nameOf } from '../core/audit-names.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest, conflict, forbidden, notFound } from '../core/errors.ts'
 import { newId, newIds } from '../core/ids.ts'
 import { chunks } from '../core/lists.ts'
-import type { PreparedDoc } from '../core/services.ts'
+import { lockTree } from '../core/locks.ts'
+import type { NewDatabaseRow, NewPage, PageService, PreparedDoc } from '../core/services.ts'
 import type { Tx } from '../core/transaction.ts'
 import type { Db, PageRow } from '../db/index.ts'
 import {
@@ -29,21 +20,21 @@ import {
   subtreeIds,
   visible,
 } from '../permissions/index.ts'
-import { rebuildLanguage } from '../search/language.ts'
 import { initialContent, mentionsPeople } from './content.ts'
-import { copying, keepSchemas, type Original, type PageCopies } from './copy.ts'
-import { lockTree } from './lock.ts'
-import { positionFor, positionsFor } from './positions.ts'
+import { copying, type Original, type PageCopies } from './copy.ts'
+import { positionFor, positionsFor, setPositions } from './positions.ts'
 
 type Role = 'view' | 'comment' | 'edit' | 'full'
 
-/** Input of `createPage`. Besides the API fields, other modules may create databases, templates and imported pages. */
-export type NewPage = z.output<typeof CreatePage> & {
-  kind?: PageKind
-  /** Templates are children of a database and appear neither in the tree nor among the rows. */
-  isTemplate?: boolean
-  /** For importers: lets `GET /pages/by-source` find the page again. */
-  source?: { system: string; id: string }
+/** What other modules may do with pages, see `PageService`. */
+export function createPageService(ctx: AppContext): PageService {
+  return {
+    create: (tx, input) => createPage(tx, ctx, input),
+    createRows: (tx, databaseId, rows, docs) => createRows(tx, ctx, databaseId, rows, docs),
+    update: updatePage,
+    trash: (tx, pageId) => trashPage(tx, ctx, pageId),
+    setPositions: (tx, pageIds, keys) => setPositions(tx.db, pageIds, keys),
+  }
 }
 
 /** Within this time, title changes of the same person count as one change in `property_log`. */
@@ -160,7 +151,7 @@ export async function createPage(tx: Tx, ctx: AppContext, input: NewPage, copies
   if (input.isTemplate && !databaseId) throw badRequest('Templates belong to a database.')
   if (input.templateId && (input.markdown !== undefined || input.blocks !== undefined))
     throw badRequest('Give either a template or content, not both.')
-  const template = input.templateId ? await fromTemplate(tx, input.templateId, copies) : null
+  const template = input.templateId ? await fromTemplate(tx, ctx, input.templateId, copies) : null
 
   const id = template?.id ?? input.id ?? newId()
   if (await db.selectFrom('pages').select('id').where('id', '=', id).executeTakeFirst())
@@ -219,17 +210,12 @@ export async function createPage(tx: Tx, ctx: AppContext, input: NewPage, copies
 }
 
 /** The template as it is now, with its prepared copy and the id this copy has. */
-async function fromTemplate(tx: Tx, templateId: string, copies: PageCopies | undefined) {
+async function fromTemplate(tx: Tx, ctx: AppContext, templateId: string, copies: PageCopies | undefined) {
   if (!copies) throw new Error('A page from a template has to be prepared before the transaction')
-  await keepSchemas(tx, [templateId])
+  await ctx.databases.keepSchemas(tx, [templateId])
   const page = await templateOf(tx, templateId)
   await copies.check(tx, [page])
   return { page, copies, id: copies.pages.get(page.id)! }
-}
-
-export interface NewDatabaseRow {
-  title: string
-  set: Record<string, PropertyValue>
 }
 
 /**
@@ -400,7 +386,7 @@ export async function movePage(tx: Tx, ctx: AppContext, pageId: string, input: M
     const { rows } = await sql<{ same: boolean }>`
       select (select language from spaces where id = ${page.space_id}::uuid)
         = (select language from spaces where id = ${input.spaceId}::uuid) as same`.execute(db)
-    if (!rows[0]!.same) await rebuildLanguage(ctx, tx, { pageId })
+    if (!rows[0]!.same) await ctx.search.rebuildLanguage(tx, { pageId })
   }
   if (databaseId && databaseId !== page.database_id) await ctx.databases.initRow(tx, databaseId, pageId)
   await refreshAccessRoots(db, pageId)
@@ -672,7 +658,7 @@ async function copyPages(
 ): Promise<PageRow> {
   const { db, actor } = tx
   await lockTree(db)
-  await keepSchemas(tx, [...copies.pages.keys()])
+  await ctx.databases.keepSchemas(tx, [...copies.pages.keys()])
   const { originals, accessRoot } = await pagesToCopy(tx, pageId, withChildren)
   await copies.check(tx, originals)
   const [top] = originals

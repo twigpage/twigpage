@@ -29,7 +29,7 @@ import type { Logger } from 'pino'
 import type { Config } from '../config.ts'
 import { newId } from '../core/ids.ts'
 import { isInternalRequest } from '../core/internal.ts'
-import type { Details, Gauge, StepKind, Telemetry } from './index.ts'
+import type { Details, Gauge, StepKind, Telemetry } from '../core/telemetry.ts'
 import { describe } from './statement.ts'
 
 /*

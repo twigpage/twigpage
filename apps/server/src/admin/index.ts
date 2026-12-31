@@ -17,7 +17,6 @@ import {
   UpdateUser,
 } from '@twigpage/schema/api'
 import { z } from 'zod'
-import { issueToken, listTokens, revokeToken } from '../auth/sessions.ts'
 import { nameOf } from '../core/audit-names.ts'
 import { notFound } from '../core/errors.ts'
 import type { Api, Routes } from '../core/routes.ts'
@@ -78,7 +77,7 @@ export const routes: Routes = async (api, ctx) => {
       { schema: { params: UserParams, response: { 200: z.array(ApiToken) } } },
       async (request) => {
         await requireServiceAccount(db, request.params.id)
-        return listTokens(db, request.params.id)
+        return ctx.auth.listTokens(request.params.id)
       },
     )
     admin.post(
@@ -86,7 +85,7 @@ export const routes: Routes = async (api, ctx) => {
       { schema: { params: UserParams, body: CreateToken, response: { 201: CreatedToken } } },
       async (request, reply) => {
         await requireServiceAccount(db, request.params.id)
-        const created = await issueToken(db, request.actor, request.params.id, request.body)
+        const created = await ctx.auth.issueToken(request.actor, request.params.id, request.body)
         await ctx.transaction(request.actor, async (tx) =>
           tx.audit(
             'token.created',
@@ -108,7 +107,7 @@ export const routes: Routes = async (api, ctx) => {
       async (request) => {
         await requireServiceAccount(db, request.params.id)
         const { id: userId, tokenId } = request.params
-        const name = await revokeToken(db, userId, tokenId)
+        const name = await ctx.auth.revokeToken(userId, tokenId)
         if (name === null) throw notFound('Token')
         await ctx.transaction(request.actor, async (tx) => {
           await tx.audit(

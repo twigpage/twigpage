@@ -1,11 +1,13 @@
 import { type RelatedPage, SearchQuery, SearchResult, TitleHit, TitleSearchQuery } from '@twigpage/schema/api'
 import { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
+import type { AppContext } from '../core/context.ts'
 import { together } from '../core/lists.ts'
 import type { Routes } from '../core/routes.ts'
+import type { SearchService } from '../core/services.ts'
 import type { Db } from '../db/index.ts'
 import { requirePage } from '../permissions/index.ts'
-import { applyLanguage, LANGUAGE_JOB, type LanguageJob } from './language.ts'
+import { applyLanguage, LANGUAGE_JOB, type LanguageJob, rebuildLanguage } from './language.ts'
 import { ancestorsOf, type SearchOptions, searchPages } from './query.ts'
 import { searchTitles, type TitleRow } from './titles.ts'
 import { addWords, rebuildWords } from './words.ts'
@@ -13,6 +15,10 @@ import { addWords, rebuildWords } from './words.ts'
 export { applyLanguage, LANGUAGE_JOB, type LanguageJob, rebuildLanguage } from './language.ts'
 export { searchPages } from './query.ts'
 export { addWords, rebuildWords } from './words.ts'
+
+export const createSearchService = (ctx: AppContext): SearchService => ({
+  rebuildLanguage: (tx, of) => rebuildLanguage(ctx, tx, of),
+})
 
 async function breadcrumbs(db: Db, actor: Actor, pageIds: readonly string[]): Promise<Map<string, RelatedPage[]>> {
   const result = new Map<string, RelatedPage[]>()

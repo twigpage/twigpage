@@ -36,6 +36,14 @@ export interface DomainEvents {
   'notifications.changed': { userIds: string[]; created?: string[] }
   'publish.finished': { siteId: string; runId: string; succeeded: boolean }
 }
+
+/**
+ * Part of what the error of a publish run says (`publish_runs.error`; `publish.finished` announces the run) when the
+ * run should have emptied the site and could not. Such a run is always repeated, and notifications tell it apart by
+ * this text, also in errors stored long ago: keep it as it is.
+ */
+export const STILL_ONLINE = 'Files are still online although they should not be'
+
 export type EventType = keyof DomainEvents
 export type DomainEvent<T extends EventType = EventType> = {
   [K in T]: { type: K; data: DomainEvents[K]; actor: Actor; at: Date; seq: number | null }

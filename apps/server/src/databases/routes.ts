@@ -31,13 +31,12 @@ import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
 import { AppError, badRequest, notFound } from '../core/errors.ts'
 import { isUuid } from '../core/ids.ts'
+import { lockTree } from '../core/locks.ts'
 import { isRepeated } from '../core/repeated.ts'
 import type { Api } from '../core/routes.ts'
 import type { Tx } from '../core/transaction.ts'
 import type { Db } from '../db/index.ts'
 import type { DB } from '../db/types.ts'
-import { createPage, trashPage } from '../pages/index.ts'
-import { lockTree } from '../pages/lock.ts'
 import { pageAccess, requirePage, visible } from '../permissions/index.ts'
 import { changeRow, holdForChange, namedFields } from './change.ts'
 import { exportValue } from './csv.ts'
@@ -77,7 +76,7 @@ export function databaseRoutes(api: Api, ctx: AppContext): void {
   api.post('/databases', { schema: { body: CreateDatabase, response: { 200: Database } } }, async (request) => {
     const input = request.body
     const id = await ctx.transaction(request.actor, async (tx) => {
-      const page = await createPage(tx, ctx, {
+      const page = await ctx.pages.create(tx, {
         spaceId: input.spaceId,
         parentId: input.parentId,
         title: input.title,
@@ -127,7 +126,7 @@ export function databaseRoutes(api: Api, ctx: AppContext): void {
       const { id } = request.params
       return ctx.transaction(request.actor, async (tx) => {
         const { page } = await requireDatabase(tx.db, tx.actor, id, 'edit')
-        const template = await createPage(tx, ctx, {
+        const template = await ctx.pages.create(tx, {
           spaceId: page.space_id,
           parentId: id,
           title: request.body.title,
@@ -346,7 +345,7 @@ export function databaseRoutes(api: Api, ctx: AppContext): void {
             await requireRow(tx, id, row.pageId)
             if (row.change && (await changeRow(tx, row.pageId, row.change, schemas)).fields.length) changed++
             if (row.delete) {
-              await trashPage(tx, ctx, row.pageId)
+              await ctx.pages.trash(tx, row.pageId)
               deleted++
             }
           } catch (error) {

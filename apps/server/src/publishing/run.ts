@@ -2,15 +2,16 @@ import { type SiteFile, type SiteResult, type UploadTarget, upload } from '@twig
 import type { PublishTarget } from '@twigpage/schema/api'
 import { sql } from 'kysely'
 import type { AppContext } from '../core/context.ts'
+import { STILL_ONLINE } from '../core/events.ts'
 import { newId } from '../core/ids.ts'
-import type { Note } from '../telemetry/index.ts'
+import type { Note } from '../core/telemetry.ts'
 import type { SiteBuilder } from './build.ts'
 import { type Collected, collect } from './collect.ts'
 import { type FileCache, fileProvider } from './files.ts'
 import { oldTargets } from './old-targets.ts'
 import { actor, cleanOldTargets, emptyTarget, openPlace, placeOf, targetName } from './removal.ts'
 import { fileListCodec, type SiteRow, siteConfig } from './sites.ts'
-import { explain, PublishError, STILL_ONLINE } from './targets.ts'
+import { explain, PublishError } from './targets.ts'
 
 export const RUN_JOB = 'publish.run'
 export interface RunJob {

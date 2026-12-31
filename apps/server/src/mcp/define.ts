@@ -3,7 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { idInPageSegment } from '@twigpage/schema/api'
 import { z } from 'zod'
 import { AppError } from '../core/errors.ts'
-import type { Note } from '../telemetry/index.ts'
+import type { Note } from '../core/telemetry.ts'
 import { type Session, ToolError } from './api.ts'
 
 export type ToolResult = string | CallToolResult['content']

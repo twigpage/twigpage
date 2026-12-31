@@ -1,10 +1,10 @@
 import { sql } from 'kysely'
 import { systemActor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
+import { STILL_ONLINE } from '../core/events.ts'
 import { consumeAll, type StoredEvent } from '../core/outbox.ts'
 import type { Tx } from '../core/transaction.ts'
 import { activeAdmins } from '../permissions/index.ts'
-import { STILL_ONLINE } from '../publishing/targets.ts'
 import { addKnownMentions, type ContentMention, firstPerPerson, namedMentions } from './mentions.ts'
 
 /**

@@ -4,8 +4,8 @@ import type pg from 'pg'
 import { PgBoss } from 'pg-boss'
 import type { Logger } from 'pino'
 import type { EnqueueOptions, JobOptions, JobService } from '../core/services.ts'
+import { type Telemetry, telemetryOff } from '../core/telemetry.ts'
 import type { DB } from '../db/index.ts'
-import { type Telemetry, telemetryOff } from '../telemetry/index.ts'
 
 interface Definition {
   handler: (data: never, signal: AbortSignal) => Promise<void>

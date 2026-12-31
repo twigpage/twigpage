@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { type Browser, chromium } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { SESSION_COOKIE } from '../../src/auth/sessions.ts'
+import { SESSION_COOKIE } from '../../src/core/sessions.ts'
 import { createTestApp, type TestApp, type TestUser } from '../harness.ts'
 import { createPage, FakeDocs, png, upload } from './support.ts'
 

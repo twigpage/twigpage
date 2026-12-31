@@ -6,19 +6,13 @@ import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
 import { AppError } from '../core/errors.ts'
 import { newId, randomToken, sha256 } from '../core/ids.ts'
+import { type Authenticated, SESSION_COOKIE } from '../core/sessions.ts'
 import type { Db } from '../db/index.ts'
 import type { ApiTokensTable } from '../db/types.ts'
 
-export const SESSION_COOKIE = 'twigpage_session'
 export const TOKEN_PREFIX = 'twp_'
 const DAY = 86_400_000
 const TOUCH_AFTER = 60_000
-
-export interface Authenticated {
-  actor: Actor
-  /** Only for sessions. */
-  csrfToken: string | null
-}
 
 const unauthenticated = (message = 'Please sign in.') => new AppError('unauthenticated', message)
 

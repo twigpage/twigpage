@@ -4,6 +4,8 @@
  * `↗` and the page id written in characters of the private use area, one for each hex digit. These are no letters for
  * the full-text index (`page_search_vector` removes them as well, whatever the locale of the database), and the answer
  * of a search writes the title of the page there, if the reader may see it, or the sign alone.
+ *
+ * `docs` writes the marks when it derives the search text and `search` reads them, so the format belongs to neither.
  */
 
 export const LINK_SIGN = '↗'

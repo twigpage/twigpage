@@ -1,6 +1,5 @@
 import type { AdminUser } from '@twigpage/schema/api'
 import { sql } from 'kysely'
-import { endSessions, revokeTokens } from '../auth/sessions.ts'
 import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest, conflict, notFound } from '../core/errors.ts'
@@ -118,8 +117,8 @@ export async function updateUser(
         .execute()
       if (disabled) {
         // A disabled account must not keep working through a session or token that already exists.
-        const sessions = await endSessions(tx.db, userId)
-        const tokens = await revokeTokens(tx.db, userId)
+        const sessions = await ctx.auth.endSessions(tx, userId)
+        const tokens = await ctx.auth.revokeTokens(tx, userId)
         await tx.audit('user.disabled', { kind: 'user', id: userId }, { sessions, tokens })
       } else {
         await tx.audit('user.enabled', { kind: 'user', id: userId })
@@ -135,7 +134,7 @@ export async function endUserSessions(ctx: AppContext, actor: Actor, userId: str
   await ctx.transaction(actor, async (tx) => {
     const user = await tx.db.selectFrom('users').select('id').where('id', '=', userId).executeTakeFirst()
     if (!user) throw notFound('User')
-    const sessions = await endSessions(tx.db, userId)
+    const sessions = await ctx.auth.endSessions(tx, userId)
     await tx.audit('user.sessions_ended', { kind: 'user', id: userId }, { sessions })
     await tx.emit('access.changed', { targetIds: [], userIds: [userId] })
   })

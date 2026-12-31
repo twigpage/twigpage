@@ -1,11 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import type { FastifyReply } from 'fastify'
-import { VERSION } from '../auth/index.ts'
-import { authenticateToken } from '../auth/sessions.ts'
 import { clientAddress } from '../core/address.ts'
 import type { AppContext } from '../core/context.ts'
 import type { Api, Routes } from '../core/routes.ts'
+import { VERSION } from '../core/version.ts'
 import { createSession, type Session } from './api.ts'
 import { register, type Tool } from './define.ts'
 import { INSTRUCTIONS } from './instructions.ts'
@@ -55,7 +54,7 @@ export async function root(http: Api, ctx: AppContext): Promise<void> {
       return refuse(reply, 403, 'Requests from other websites are not allowed.')
     const header = request.headers.authorization ?? ''
     const token = /^Bearer (\S+)$/.exec(header)?.[1]
-    const auth = token ? await authenticateToken(ctx, token) : null
+    const auth = token ? await ctx.auth.authenticateToken(token) : null
     if (!auth) {
       reply.header('www-authenticate', 'Bearer')
       return refuse(

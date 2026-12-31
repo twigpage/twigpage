@@ -19,11 +19,9 @@ import { sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
 import { AppError } from '../core/errors.ts'
+import { lockTree } from '../core/locks.ts'
 import type { Tx } from '../core/transaction.ts'
-import { createProperty, deleteProperty, lockSchemas, updateProperty } from '../databases/index.ts'
 import type { PageRow, PropertyRow } from '../db/index.ts'
-import { createPage, setPositions, updatePage } from '../pages/index.ts'
-import { lockTree } from '../pages/lock.ts'
 import { setPageGrants, takeGrantsOf } from '../permissions/index.ts'
 
 export interface TargetScope {
@@ -150,7 +148,7 @@ export class ServerTarget implements ImportTarget {
       await lockTree(tx.db)
       const wanted = input.parentId ?? this.#scope.parentId
       const place = options.row ? await this.#databaseOfRow(tx, input.parentId) : await this.#reachablePlace(tx, wanted)
-      const page = await createPage(tx, this.#ctx, {
+      const page = await this.#ctx.pages.create(tx, {
         spaceId: place.spaceId,
         parentId: place.parentId,
         title: input.title,
@@ -169,7 +167,7 @@ export class ServerTarget implements ImportTarget {
         })
       }
       if (options.kind === 'database') await this.#ctx.databases.create(tx, page.id)
-      if (input.cover) await updatePage(tx, page.id, { cover: input.cover })
+      if (input.cover) await this.#ctx.pages.update(tx, page.id, { cover: input.cover })
       if (input.createdAt || input.createdBy)
         await tx.db
           .updateTable('pages')
@@ -279,7 +277,7 @@ export class ServerTarget implements ImportTarget {
         ...(meta.icon !== undefined ? { icon: meta.icon } : {}),
         ...(meta.cover !== undefined ? { cover: meta.cover } : {}),
       }
-      if (Object.keys(patch).length) await updatePage(tx, pageId, patch)
+      if (Object.keys(patch).length) await this.#ctx.pages.update(tx, pageId, patch)
       if (meta.createdAt || meta.createdBy !== undefined)
         await tx.db
           .updateTable('pages')
@@ -306,7 +304,7 @@ export class ServerTarget implements ImportTarget {
     return this.#tx(async (tx) => {
       const { definition, inverse } = input
       const otherSide = definition.type === 'relation' && inverse ? definition.config.databaseId : databaseId
-      await lockSchemas(tx, [databaseId, otherSide])
+      await this.#ctx.databases.lockSchemas(tx, [databaseId, otherSide])
       const current = await this.#importedProperty(tx, databaseId, input.sourceId)
       const wanted = PropertyDefinition.parse(input.definition)
       if (current) return this.#updateProperty(tx, databaseId, current, input, wanted)
@@ -351,7 +349,7 @@ export class ServerTarget implements ImportTarget {
       (current.description ?? null) === input.description &&
       name === current.name
     if (!same)
-      await updateProperty(tx, databaseId, current.id, {
+      await this.#ctx.databases.updateProperty(tx, databaseId, current.id, {
         name,
         description: input.description,
         definition,
@@ -377,7 +375,7 @@ export class ServerTarget implements ImportTarget {
       if (before && before.type !== 'relation') {
         // The other side was imported as a snapshot while this database was missing. The real relation replaces it;
         // the snapshot goes to the deleted properties, where it can be restored.
-        await deleteProperty(tx, otherDatabase, before.id)
+        await this.#ctx.databases.deleteProperty(tx, otherDatabase, before.id)
         before = null
       }
       if (!before) {
@@ -388,7 +386,7 @@ export class ServerTarget implements ImportTarget {
     }
     const definition: PropertyDefinition =
       wanted.type === 'relation' ? { ...wanted, config: { ...wanted.config, inverseId: null } } : wanted
-    const prop = await createProperty(tx, databaseId, {
+    const prop = await this.#ctx.databases.createProperty(tx, databaseId, {
       ...definition,
       name,
       description: input.description,
@@ -546,7 +544,7 @@ export class ServerTarget implements ImportTarget {
       // Below the import's own root the imported pages lead; next to pages that were there before, they follow them.
       const order = parentId === null ? [...others, ...wanted] : [...wanted, ...others]
       if (order.every((id, i) => current[i] === id)) return
-      await setPositions(tx.db, order, generateNKeysBetween(null, null, order.length))
+      await this.#ctx.pages.setPositions(tx, order, generateNKeysBetween(null, null, order.length))
       await tx.emitMany(
         'page.moved',
         wanted.map((pageId) => ({ pageId, spaceId, parentId: parent, oldSpaceId: spaceId, oldParentId: parent })),

@@ -15,7 +15,7 @@ import {
   type MarkdownNames,
   markdownToBlocks,
 } from '@twigpage/schema/markdown'
-import { linkMark } from '../search/links.ts'
+import { linkMark } from '../core/link-marks.ts'
 import {
   type EditAnswer,
   type EditedText,

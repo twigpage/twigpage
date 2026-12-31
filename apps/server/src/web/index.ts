@@ -8,11 +8,11 @@ import { ContentBlock, Filter, idInPageSegment } from '@twigpage/schema/api'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { jsonSchemaTransform, jsonSchemaTransformObject } from 'fastify-type-provider-zod'
 import { z } from 'zod'
-import { VERSION } from '../auth/index.ts'
 import type { AppContext } from '../core/context.ts'
 import { sha256 } from '../core/ids.ts'
 import { isInternalRequest } from '../core/internal.ts'
 import type { Api, Routes } from '../core/routes.ts'
+import { VERSION } from '../core/version.ts'
 import { pendingMigrations } from '../db/index.ts'
 
 /** Paths that belong to the server. Unknown addresses there are errors, never the web app. */

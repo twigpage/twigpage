@@ -127,8 +127,7 @@ describe('rules of the page tree', () => {
 
   it('keeps rows in their database and turns them into pages when they leave it', async () => {
     const database = await t.app.ctx.transaction(t.owner.actor, async (tx) => {
-      const { createPage } = await import('../../src/pages/index.ts')
-      return createPage(tx, t.app.ctx, {
+      return t.app.ctx.pages.create(tx, {
         spaceId: t.spaceId,
         parentId: null,
         title: 'Tasks',
@@ -171,15 +170,14 @@ describe('rules of the page tree', () => {
 
   it('copies content and properties of a template', async () => {
     const database = await t.app.ctx.transaction(t.owner.actor, async (tx) => {
-      const { createPage } = await import('../../src/pages/index.ts')
-      const db = await createPage(tx, t.app.ctx, {
+      const db = await t.app.ctx.pages.create(tx, {
         spaceId: t.spaceId,
         parentId: null,
         title: 'Bugs',
         icon: null,
         kind: 'database',
       })
-      const template = await createPage(tx, t.app.ctx, {
+      const template = await t.app.ctx.pages.create(tx, {
         spaceId: t.spaceId,
         parentId: db.id,
         title: 'Bug report',

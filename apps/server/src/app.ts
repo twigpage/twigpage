@@ -7,7 +7,6 @@ import {
   validatorCompiler,
 } from 'fastify-type-provider-zod'
 import { type DestinationStream, type Logger, pino } from 'pino'
-import { VERSION } from './auth/index.ts'
 import { authenticateRequest, checkCsrf } from './auth/sessions.ts'
 import { userDirectory } from './auth/users.ts'
 import type { Config } from './config.ts'
@@ -19,12 +18,15 @@ import { EventBus } from './core/events.ts'
 import { newId } from './core/ids.ts'
 import type { Api } from './core/routes.ts'
 import { SecretBox } from './core/secrets.ts'
+import type { ObjectStorage } from './core/storage.ts'
+import { type Telemetry, telemetryOff } from './core/telemetry.ts'
 import { transactionRunner } from './core/transaction.ts'
+import { VERSION } from './core/version.ts'
 import { createDb, createPool } from './db/index.ts'
-import { type ObjectStorage, S3Storage } from './files/storage.ts'
+import { S3Storage } from './files/storage.ts'
 import { PgBossJobs } from './jobs/index.ts'
 import { createServices, registerModules, registerRoot, type Services } from './modules.ts'
-import { createTelemetry, type Telemetry, telemetryOff } from './telemetry/index.ts'
+import { createTelemetry } from './telemetry/index.ts'
 
 /** SQLSTATE of text with a character that PostgreSQL cannot store (zero bytes), as text and inside JSON. */
 const UNSTORABLE = new Set(['22021', '22P05'])

@@ -1,20 +1,32 @@
 import type { Readable } from 'node:stream'
 import type {
+  ApiToken,
   Author,
   BlockOperation,
   ChangeProperties,
   ContentFormat,
+  CreatedToken,
+  CreatePage,
+  CreateProperty,
+  CreateToken,
   EditResult,
   FileInfo,
   NotificationKind,
   PageContent,
+  PageKind,
+  PropertyDefinition,
+  PropertyValue,
   Row,
+  UpdatePage,
+  UpdateProperty,
   VersionKind,
   View,
 } from '@twigpage/schema/api'
 import type { TwigpageBlock, TwigpagePartialBlock } from '@twigpage/schema/editor'
-import type { Db, PropertyRow } from '../db/index.ts'
+import type { z } from 'zod'
+import type { Db, PageRow, PropertyRow } from '../db/index.ts'
 import type { Actor } from './actor.ts'
+import type { Authenticated } from './sessions.ts'
 import type { Tx } from './transaction.ts'
 
 /**
@@ -218,6 +230,116 @@ export interface DatabaseService {
     viewId: string,
     max: number,
   ): Promise<{ view: View; rows: Row[]; truncated: boolean }>
+  /**
+   * Locks the schemas of these databases for a change of properties, in the order every transaction keeps (see
+   * `core/locks.ts`). Takes the tree first if there is more than one. Checks no permissions.
+   */
+  lockSchemas(tx: Tx, databaseIds: readonly string[]): Promise<void>
+  /**
+   * Adds a property, checked against `CreateProperty`; a relation with `inverseName` gets its other side in the related
+   * database. Checks no permissions on this database, but needs `edit` on the related one.
+   */
+  createProperty(
+    tx: Tx,
+    databaseId: string,
+    input: z.input<typeof CreateProperty>,
+  ): Promise<{ id: string; def: PropertyDefinition }>
+  /** Changes or converts a property, like a person changing the schema. Checks no permissions. */
+  updateProperty(tx: Tx, databaseId: string, propertyId: string, input: z.output<typeof UpdateProperty>): Promise<void>
+  /** Moves a property to the deleted ones, where it can be restored. Checks no permissions. */
+  deleteProperty(tx: Tx, databaseId: string, propertyId: string): Promise<void>
+  /**
+   * Before pages are read for a copy: keeps the schemas of their databases, and of those these are related to, as they
+   * are until the end of the transaction, and waits for a conversion that runs. Checks no permissions.
+   */
+  keepSchemas(tx: Tx, pageIds: readonly string[]): Promise<void>
+  /**
+   * For copies of pages, once every copy exists (`copies`: original page id → id of its copy). Databases copied
+   * together point to each other's copies and default templates again, and copied rows get the links of their
+   * originals: links between copies lead to the copies. Checks no permissions.
+   */
+  linkCopies(tx: Tx, copies: ReadonlyMap<string, string>): Promise<void>
+}
+
+/**
+ * Input of `PageService.create`. Besides the API fields, other modules may create databases, templates and imported
+ * pages.
+ */
+export type NewPage = z.output<typeof CreatePage> & {
+  kind?: PageKind
+  /** Templates are children of a database and appear neither in the tree nor among the rows. */
+  isTemplate?: boolean
+  /** For importers: lets `GET /pages/by-source` find the page again. */
+  source?: { system: string; id: string }
+}
+export interface NewDatabaseRow {
+  title: string
+  set: Record<string, PropertyValue>
+}
+
+/** The page tree for other modules. Each change takes the lock of the tree where it needs it. */
+export interface PageService {
+  /**
+   * Creates a page with its document. Checks that the actor may edit the parent (or the space). Kind `database` only
+   * creates the page: the caller adds its schema in the same transaction. Not from a template.
+   */
+  create(tx: Tx, input: NewPage): Promise<PageRow>
+  /**
+   * Creates many rows without content at the end of a database and returns their ids in the order of the list. `docs`
+   * are as many empty documents from `ctx.docs.prepare`. Needs `edit` on the database.
+   */
+  createRows(
+    tx: Tx,
+    databaseId: string,
+    rows: readonly NewDatabaseRow[],
+    docs: readonly PreparedDoc[],
+  ): Promise<string[]>
+  /** Changes title and settings. Needs `edit`. */
+  update(tx: Tx, pageId: string, patch: UpdatePage): Promise<PageRow>
+  /** Puts the page and everything below it into the trash and returns their ids. Needs `edit` on all of them. */
+  trash(tx: Tx, pageId: string): Promise<string[]>
+  /** Gives each page the position key at the same place in the list. Checks no permissions and announces nothing. */
+  setPositions(tx: Tx, pageIds: readonly string[], keys: readonly string[]): Promise<void>
+}
+
+export interface SearchService {
+  /**
+   * Builds the full-text index of a space, or of a page with everything below it, again in the language of its space.
+   * Enqueued in the caller's transaction, which changes the language, so that it happens exactly if the change does.
+   * Checks no permissions.
+   */
+  rebuildLanguage(tx: Tx, of: { spaceId: string } | { pageId: string }): Promise<void>
+}
+
+/** Sessions and access tokens. Who may manage whose tokens is for the caller to check. */
+export interface AuthService {
+  /**
+   * The person a session token belongs to; null if it does not work (any more). Keeps the session alive. Checks no
+   * permissions: the actor it returns is checked wherever it is used.
+   */
+  authenticateSession(token: string): Promise<Authenticated | null>
+  /** The same for an access token: the actor is an agent with the scope of the token. Checks no permissions. */
+  authenticateToken(token: string): Promise<Authenticated | null>
+  /**
+   * The actor for a person without a request, such as the owner of a webhook. Null if the account is disabled. Checks
+   * no permissions.
+   */
+  actorForUser(userId: string): Promise<Actor | null>
+  /** Whether the session or token of an actor still works and the account is not disabled. Checks no permissions. */
+  credentialsValid(actor: Actor): Promise<boolean>
+  /** Ends every session of a person in the caller's transaction and returns how many. Checks no permissions. */
+  endSessions(tx: Tx, userId: string): Promise<number>
+  /** Revokes every active token of a person in the caller's transaction and returns how many. Checks no permissions. */
+  revokeTokens(tx: Tx, userId: string): Promise<number>
+  /** Tokens of a person that still work, newest first. Checks no permissions. */
+  listTokens(userId: string): Promise<ApiToken[]>
+  /**
+   * Creates a token for a person. Refuses unless the actor is signed in with a session, so that a stolen token cannot
+   * mint more tokens. Checks no other permissions.
+   */
+  issueToken(actor: Actor, userId: string, input: z.output<typeof CreateToken>): Promise<CreatedToken>
+  /** Revokes one active token of a person and returns its name, or null if there is none. Checks no permissions. */
+  revokeToken(userId: string, tokenId: string): Promise<string | null>
 }
 
 /** Looks up people for display. */

@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { httpAllowed, type Lookup, OutboundAllowList, OutboundError, outboundRequest } from '../core/outbound.ts'
-import type { Telemetry } from '../telemetry/index.ts'
+import type { Telemetry } from '../core/telemetry.ts'
 
 export const TIMEOUT_MS = 10_000
 /** Receivers only need to say yes or no; the answer is read up to this size for the error message and then dropped. */

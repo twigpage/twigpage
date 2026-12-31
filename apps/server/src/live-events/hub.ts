@@ -1,7 +1,6 @@
 import type { ClientEvent } from '@twigpage/schema/api'
 import { sql } from 'kysely'
 import type { Logger } from 'pino'
-import { credentialsValid } from '../auth/sessions.ts'
 import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
 import type { DomainEvent } from '../core/events.ts'
@@ -138,7 +137,7 @@ export function condense(needs: readonly Need[], rootOf: ReadonlyMap<string, str
  * people connected.
  */
 export class Hub {
-  readonly #ctx: Pick<AppContext, 'db' | 'config'>
+  readonly #ctx: Pick<AppContext, 'db' | 'config' | 'auth'>
   readonly #log: Logger
   readonly #options: HubOptions
   readonly #byUser = new Map<string, Set<Connection>>()
@@ -150,7 +149,7 @@ export class Hub {
   #completeSince = performance.now()
   readonly #intervals: NodeJS.Timeout[] = []
 
-  constructor(ctx: Pick<AppContext, 'db' | 'config'>, log: Logger, options: Partial<HubOptions> = {}) {
+  constructor(ctx: Pick<AppContext, 'db' | 'config' | 'auth'>, log: Logger, options: Partial<HubOptions> = {}) {
     this.#ctx = ctx
     this.#log = log
     this.#options = { ...DEFAULT_OPTIONS, ...options }
@@ -249,7 +248,7 @@ export class Hub {
       if (!verdicts.has(key))
         verdicts.set(
           key,
-          credentialsValid(this.#ctx, actor).catch((error: unknown) => {
+          this.#ctx.auth.credentialsValid(actor).catch((error: unknown) => {
             this.#log.warn({ err: error }, 'Checking an event stream failed')
             return true
           }),

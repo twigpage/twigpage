@@ -97,8 +97,7 @@ describe('search', () => {
     expect((await quick('Planning')).map((h) => h.id).slice(0, 2)).toEqual([a.id, b.id])
     expect((await quick('')).map((h) => h.id).slice(0, 2)).toEqual([a.id, b.id])
     const database = await t.app.ctx.transaction(t.owner.actor, async (tx) => {
-      const { createPage } = await import('../../src/pages/index.ts')
-      const page = await createPage(tx, t.app.ctx, {
+      const page = await t.app.ctx.pages.create(tx, {
         spaceId: t.spaceId,
         parentId: null,
         title: 'Tickets',

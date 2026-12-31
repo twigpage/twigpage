@@ -8,8 +8,10 @@ import type { Tx } from '../core/transaction.ts'
 import type { Db } from '../db/index.ts'
 import { visible } from '../permissions/index.ts'
 import { changeRow, changeRows } from './change.ts'
+import { keepSchemas, linkCopies } from './copies.ts'
+import { lockSchemas } from './locks.ts'
 import { loadSchema, type Schema, toApiProperty } from './model.ts'
-import { requireDatabase } from './properties.ts'
+import { createProperty, deleteProperty, requireDatabase, updateProperty } from './properties.ts'
 import { loadView, prepare, queryRows } from './query.ts'
 import { listViews } from './views.ts'
 
@@ -34,6 +36,14 @@ export function createDatabaseService(ctx: AppContext): DatabaseService {
     initRow,
     copySchema,
     viewRows,
+    lockSchemas,
+    createProperty,
+    updateProperty: async (tx, databaseId, propertyId, input) => {
+      await updateProperty(tx, databaseId, propertyId, input)
+    },
+    deleteProperty,
+    keepSchemas,
+    linkCopies,
   }
 }
 

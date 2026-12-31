@@ -5,8 +5,8 @@ import { nameOf } from '../core/audit-names.ts'
 import type { AppContext } from '../core/context.ts'
 import { conflict, notFound } from '../core/errors.ts'
 import { newId } from '../core/ids.ts'
+import { lockTree } from '../core/locks.ts'
 import type { Db } from '../db/index.ts'
-import { lockTree } from '../pages/lock.ts'
 
 const groupColumns = (db: Db) =>
   db

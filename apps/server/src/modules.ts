@@ -17,7 +17,10 @@ import * as search from './search/index.ts'
 import * as web from './web/index.ts'
 import * as webhooks from './webhooks/index.ts'
 
-export type Services = Pick<AppContext, 'docs' | 'files' | 'mail' | 'notifications' | 'databases'>
+export type Services = Pick<
+  AppContext,
+  'docs' | 'files' | 'mail' | 'notifications' | 'databases' | 'pages' | 'search' | 'auth'
+>
 
 /** Creates the services modules share. A service may keep `ctx`, but must not use other services while it is created. */
 export function createServices(ctx: AppContext): Services {
@@ -27,6 +30,9 @@ export function createServices(ctx: AppContext): Services {
     mail: mail.createMailService(ctx),
     notifications: notifications.createNotificationService(ctx),
     databases: databases.createDatabaseService(ctx),
+    pages: pages.createPageService(ctx),
+    search: search.createSearchService(ctx),
+    auth: auth.createAuthService(ctx),
   }
 }
 

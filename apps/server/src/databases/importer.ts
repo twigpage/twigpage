@@ -4,10 +4,9 @@ import { sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
 import { badRequest } from '../core/errors.ts'
+import { lockTree } from '../core/locks.ts'
 import type { PreparedDoc } from '../core/services.ts'
 import type { Tx } from '../core/transaction.ts'
-import { createRows } from '../pages/index.ts'
-import { lockTree } from '../pages/lock.ts'
 import { visible } from '../permissions/index.ts'
 import { fromText, type Lookup, OptionSet } from './conversions.ts'
 import { parseImport, readCsv } from './csv.ts'
@@ -57,8 +56,8 @@ async function importRows(
   lines: readonly (readonly string[])[],
   docs: readonly PreparedDoc[],
 ): Promise<Imported> {
-  // In the order of `createPage`, which changes the database while it holds the tree: otherwise both could wait for
-  // each other.
+  // In the order of `ctx.pages.create`, which changes the database while it holds the tree: otherwise both could wait
+  // for each other.
   await lockTree(tx.db)
   await requireDatabase(tx.db, tx.actor, databaseId, 'edit')
   await lockSchema(tx, databaseId)
@@ -83,7 +82,7 @@ async function importRows(
       .execute()
   }
 
-  const ids = await createRows(tx, ctx, databaseId, rows, docs)
+  const ids = await ctx.pages.createRows(tx, databaseId, rows, docs)
   result.created = ids.length
   result.rows = rows.map(({ line, problems }, i) => ({ line, pageId: ids[i]!, problems }))
   await tx.emit('database.changed', { databaseId })
