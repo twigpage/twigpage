@@ -14,7 +14,8 @@ type Time = ColumnType<Date, Date | string, Date | string>
 type TimeDefault = ColumnType<Date, Date | string | undefined, Date | string>
 type TimeNull = ColumnType<Date | null, Date | string | null | undefined, Date | string | null>
 /** bigint arrives as string from the driver; the values here stay far below 2^53 and are parsed, see `db/index.ts`. */
-type BigInteger = ColumnType<number, number | bigint | undefined, number | bigint>
+type BigInteger = ColumnType<number, number | bigint, number | bigint>
+type BigIntegerDefault = ColumnType<number, number | bigint | undefined, number | bigint>
 type Json<T extends object | null> = JSONColumnType<T, string, string>
 type JsonDefault<T extends object | null> = JSONColumnType<T, string | undefined, string>
 type Null<T> = ColumnType<T | null, T | null | undefined, T | null>
@@ -143,7 +144,7 @@ export interface GrantsTable {
 export interface PageDocsTable {
   page_id: string
   ydoc: Buffer
-  revision: BigInteger
+  revision: BigIntegerDefault
   schema_version: number
   search_text: Generated<string>
   search_vector: ColumnType<string, string | undefined, string>
@@ -271,7 +272,7 @@ export interface NotificationsTable {
 export interface DatabasesTable {
   page_id: string
   default_template_id: Null<string>
-  next_row_number: BigInteger
+  next_row_number: BigIntegerDefault
 }
 export interface PropertiesTable {
   database_id: string
@@ -317,6 +318,8 @@ export interface PropertyLogTable {
 }
 export interface EventsTable {
   seq: ColumnType<number, never, never>
+  /** The transaction that wrote the event. Consumers read it with plain SQL, see `core/outbox.ts`. */
+  xid: Generated<string>
   type: string
   page_id: Null<string>
   space_id: Null<string>
@@ -369,8 +372,8 @@ export interface PublishSitesTable {
   ssh_private_key: Null<Buffer>
   ssh_public_key: Null<string>
   enabled: Generated<boolean>
-  wanted: BigInteger
-  published: BigInteger
+  wanted: BigIntegerDefault
+  published: BigIntegerDefault
   target_used: Generated<boolean>
   created_by: Null<string>
   created_at: TimeDefault
@@ -424,6 +427,10 @@ export interface ImportRunsTable {
   finished_at: TimeNull
   checkpoint: JSONColumnType<Record<string, unknown> | null, string | null | undefined, string | null>
   lease_until: TimeNull
+}
+/** Every word of all texts and titles once, see `search/words.ts`. */
+export interface SearchWordsTable {
+  word: string
 }
 export interface ImportItemsTable {
   source_system: string
@@ -479,6 +486,7 @@ export interface DB {
   publish_paths: PublishPathsTable
   import_runs: ImportRunsTable
   import_items: ImportItemsTable
+  search_words: SearchWordsTable
 }
 
 export type PageRow = Selectable<PagesTable>

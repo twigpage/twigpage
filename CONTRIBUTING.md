@@ -35,6 +35,7 @@ when they pass.
     somebody may not see answers `not_found`; lists and counts never reveal it.
   - Changes run in `ctx.transaction`; content is only reachable through `ctx.docs`.
   - Database changes are a new numbered file in `apps/server/src/db/migrations` plus the types in `db/types.ts`.
+    See "Database migrations" below.
 - TypeScript with erasable syntax only (no enums, no parameter properties), `.ts` extensions in imports, small
   functions. No `any` to silence type problems, no skipped tests, no swallowed errors.
 - Comments say why, not what. Plain English, short sentences.
@@ -67,6 +68,21 @@ Changes without the line cannot be merged.
   paths as well as the happy path.
 - No test depends on time of day, order or other tests. Random tests print their seed.
 - Long tests (`tests/load`, the random runs of `tests/chaos`) run on a schedule in CI. `docs/development.md` lists them.
+
+## Database migrations
+
+A migration that has been published is never changed: installations have applied it already and would not see the
+change, so they would differ from new ones. Every change, also a fix of an earlier migration, is a new file.
+
+1. Add the next numbered file to `apps/server/src/db/migrations`, for example `0015_page_summaries.sql`. It runs in one
+   transaction. A comment says why, and what it does with existing rows.
+2. Change `apps/server/src/db/types.ts` to match: `| null` for nullable columns, `Generated<…>` (or a type that allows
+   `undefined` on insert) for columns with a default. `test/db/types.test.ts` compares the file with the database.
+3. If the migration changes or derives data (`update`, `insert … select`, a backfill), give `test/db/upgrade/0001.sql`
+   or a new `test/db/upgrade/<number>.sql` rows it acts on, and check the result in `test/db/upgrade.test.ts`. The
+   file `<number>.sql` runs right after the migration of that number.
+4. Once the file is final, list it: `pnpm --filter @twigpage/server run checksums`. From then on
+   `test/db/checksums.test.ts` fails if the file changes.
 
 ## Documentation
 

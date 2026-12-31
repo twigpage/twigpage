@@ -8,6 +8,7 @@
     "seed": "tsx src/dev/seed.ts",
     "build": "node src/dev/build.ts",
     "check:bundle": "node src/dev/check-bundle.ts",
+    "checksums": "node src/dev/migration-checksums.ts",
     "start": "node dist/main.js",
     "typecheck": "tsc -p ."
   },

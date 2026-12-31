@@ -45,6 +45,8 @@ export interface TestApp extends App {
   /** Address of the running server; only with `listen: true`. */
   url: string
   user(name: string, options?: { admin?: boolean; groups?: string[] }): Promise<TestUser>
+  /** A new session of a user who exists in the database already. */
+  signIn(userId: string): Promise<TestUser>
   group(name: string): Promise<string>
   /** Creates a space directly in the database. */
   space(grants: Grant[] | Record<string, Role>, name?: string): Promise<string>
@@ -64,6 +66,8 @@ export interface TestOptions {
   services?: AppOverrides['services']
   /** Receives the log lines, written by the application's own logger. */
   logTo?: AppOverrides['logTo']
+  /** A migrated database from `createDatabase` to run on instead of a copy of the template. Dropped on close. */
+  database?: string
 }
 
 async function admin<T>(run: (client: pg.Client) => Promise<T>): Promise<T> {
@@ -85,9 +89,19 @@ export async function createTemplate(): Promise<void> {
 }
 export const dropTemplate = () => admin((client) => client.query(`drop database if exists ${TEMPLATE} with (force)`))
 
+export const databaseUrl = (name: string): string => ADMIN_URL.replace(/twigpage$/, name)
+
+/** A database of its own: empty, for tests of migrations, or a copy of the migrated template. */
+export async function createDatabase({ template = false } = {}): Promise<string> {
+  const name = `test_${newId().replaceAll('-', '')}`
+  await admin((client) => client.query(`create database ${name}${template ? ` template ${TEMPLATE}` : ''}`))
+  return name
+}
+export const dropDatabase = (name: string) =>
+  admin((client) => client.query(`drop database if exists ${name} with (force)`))
+
 export async function createTestApp(options: TestOptions = {}): Promise<TestApp> {
-  const database = `test_${newId().replaceAll('-', '')}`
-  await admin((client) => client.query(`create database ${database} template ${TEMPLATE}`))
+  const database = options.database ?? (await createDatabase({ template: true }))
   const storage = options.storage === 's3' ? undefined : new MemoryStorage()
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -95,7 +109,7 @@ export async function createTestApp(options: TestOptions = {}): Promise<TestApp>
     PORT: '0',
     PUBLIC_URL: 'http://localhost:3000',
     LOG_LEVEL: 'warn',
-    DATABASE_URL: ADMIN_URL.replace(/twigpage$/, database),
+    DATABASE_URL: databaseUrl(database),
     DATABASE_POOL_SIZE: '10',
     MASTER_KEY: randomBytes(32).toString('base64'),
     OIDC_ISSUER: 'http://localhost:9/none',
@@ -137,12 +151,16 @@ export async function createTestApp(options: TestOptions = {}): Promise<TestApp>
           .execute()
         for (const group_id of groups)
           await db.insertInto('group_members').values({ group_id, user_id: id, source: 'manual' }).execute()
+        return test.signIn(id)
+      },
+      async signIn(id) {
+        const { db } = app.ctx
         const session = await createSession(app.ctx, id, 'test')
         const actor = (await actorForUser(db, id))!
         const cookie = `${SESSION_COOKIE}=${session.token}`
         const user: TestUser = {
           id,
-          name,
+          name: actor.name,
           actor: { ...actor, sessionId: session.id },
           cookie,
           csrfToken: session.csrfToken,
@@ -221,7 +239,7 @@ export async function createTestApp(options: TestOptions = {}): Promise<TestApp>
       async close() {
         for (const one of open) await one.stop().catch(() => {})
         open.clear()
-        await admin((client) => client.query(`drop database if exists ${database} with (force)`))
+        await dropDatabase(database)
       },
     }
     return test

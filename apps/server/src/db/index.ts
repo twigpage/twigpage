@@ -42,8 +42,24 @@ export const createDb = (pool: pg.Pool, log?: (event: LogEvent) => void): Db =>
 const MIGRATIONS = new URL('./migrations/', import.meta.url)
 const LOCK = 7_318_240_001
 
+export interface MigrateOptions {
+  /** Folder of the migration files. Tests use a copy with files of their own. */
+  folder?: URL
+  /** The last file to apply; later ones stay pending. Tests of upgrades start from an older state this way. */
+  to?: string
+}
+
+const migrationFiles = async (folder: URL) => (await readdir(folder)).filter((name) => name.endsWith('.sql')).sort()
+
 /** Applies new migration files in order, each in its own transaction. Safe when several processes start together. */
-export async function migrate(pool: pg.Pool, log: (message: string) => void = () => {}): Promise<void> {
+export async function migrate(
+  pool: pg.Pool,
+  log: (message: string) => void = () => {},
+  { folder = MIGRATIONS, to }: MigrateOptions = {},
+): Promise<void> {
+  const all = await migrationFiles(folder)
+  if (to !== undefined && !all.includes(to)) throw new Error(`No migration ${to}`)
+  const files = to === undefined ? all : all.filter((name) => name <= to)
   const client = await pool.connect()
   try {
     await client.query('select pg_advisory_lock($1)', [LOCK])
@@ -53,10 +69,9 @@ export async function migrate(pool: pg.Pool, log: (message: string) => void = ()
     const done = new Set(
       (await client.query<{ name: string }>('select name from schema_migrations')).rows.map((r) => r.name),
     )
-    const files = (await readdir(MIGRATIONS)).filter((name) => name.endsWith('.sql')).sort()
     for (const name of files) {
       if (done.has(name)) continue
-      const text = await readFile(new URL(name, MIGRATIONS), 'utf8')
+      const text = await readFile(new URL(name, folder), 'utf8')
       await client.query('begin')
       try {
         await client.query(text)
@@ -77,9 +92,9 @@ export async function migrate(pool: pg.Pool, log: (message: string) => void = ()
 }
 
 /** Migration files that the database has not applied yet. For the readiness check. */
-export async function pendingMigrations(db: Db): Promise<string[]> {
-  const files = (await readdir(MIGRATIONS)).filter((name) => name.endsWith('.sql'))
+export async function pendingMigrations(db: Db, folder = MIGRATIONS): Promise<string[]> {
+  const files = await migrationFiles(folder)
   const { rows } = await sql<{ name: string }>`select name from schema_migrations`.execute(db)
   const done = new Set(rows.map((row) => row.name))
-  return files.filter((name) => !done.has(name)).sort()
+  return files.filter((name) => !done.has(name))
 }

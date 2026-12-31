@@ -48,8 +48,10 @@ Packages export TypeScript source. The server is bundled with esbuild, the web a
   (`core/telemetry.ts`) take only names from the code, ids, counts and codes. Nothing people wrote may leave the server
   this way.
 - Errors for the caller are `AppError`s. Anything else becomes "Something went wrong" with the details in the log.
-- Database changes: a new numbered file in `src/db/migrations`, and the types in `src/db/types.ts`. Before the first
-  release `0001_initial.sql` may still be changed.
+- Database changes: a new numbered file in `src/db/migrations`, and the types in `src/db/types.ts`. A migration that
+  is in `migrations/checksums.json` has been published: installations have applied it and never run it again, so it is
+  never edited or removed. A change to it goes into a new file. `test/db/` checks this, compares an upgrade with data
+  against a fresh installation, and compares `types.ts` with the migrated database.
 
 ## Browser
 

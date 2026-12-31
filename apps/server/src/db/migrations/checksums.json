@@ -1,0 +1,16 @@
+{
+  "0001_initial.sql": "c6f49dca1250dc7d6133c08514250e00b25b65336d24e759f6c306332be62e9e",
+  "0002_files_mentions.sql": "6914c39d0bc15e373e0770c36591e6c709c01de014f391fba7d07e56a8e6ee27",
+  "0003_search_words.sql": "6fdff6e3d74cd6e3b1779b6a0c5c8f07b244b0b9ba2182e0d8b593a6a03b6fa6",
+  "0004_import_items.sql": "e5c9ddd348f3f5577141a82cad6a0c203633654f2a61f6a6af361a44c5596d61",
+  "0005_publishing.sql": "8733402f8e705733353eddc38fcaf41d69b5707169f7fa0a6543db76492ee851",
+  "0006_lookup_indexes.sql": "38bc7a7c960874ebaa7053f5f56053fb95b5baf998f63dc612bc8d5bd3f53476",
+  "0007_search_long_pages.sql": "1cad2ceb912467bdb5ff8e0a63a6854539a12939b2818530a3ce9cf17cdcb94b",
+  "0008_title_words.sql": "faccce2de7283853e203bcb2be8c2ff7206d4ac05fbe13fa29f2e30267cb938b",
+  "0009_old_publish_targets.sql": "6dca5f3374eab7b10eb0376131d37b8e378de6dff3cc8b869ce49bb8173c1af6",
+  "0010_property_log_database.sql": "501f0de9d2102c41544156c4bb9a323e57cbfba9f172e24397bee157ab99ce5e",
+  "0011_deleted_spaces.sql": "0f11a92332ba3fd90764f99b50da52ea3ec9414e405ec7da0404f22590d33a85",
+  "0012_saved_changes.sql": "e2fb66c95181968533d08bf60e21dcb3b8e559bcb3dfa3357de73bd95d0175a7",
+  "0013_search_link_marks.sql": "319765d41befa0a061caf904a6f01b3b57430621d4ac2f8d418fc8078059c119",
+  "0014_audit_ip.sql": "7e682572c30b84e2f339ca414fa9c2b6fe9b99da3a453bc2363505618b371598"
+}
