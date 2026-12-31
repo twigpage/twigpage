@@ -1,5 +1,6 @@
 # Pipeline of Twigpage on GitHub: the checks and tests of CONTRIBUTING.md, then the image.
-# Actions are pinned to a commit. Nothing here needs a secret besides the token GitHub gives each run.
+# Actions and images are pinned to a commit or a digest. Nothing here needs a secret besides the token GitHub gives
+# each run, and no step keeps that token or writes a cache that a later run trusts.
 
 name: CI
 
@@ -8,47 +9,84 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  # A new advisory can concern packages that nobody has touched: the job `audit` also runs every Monday. GitHub turns
+  # a schedule off after 60 days without a commit.
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PNPM_VERSION: "12.29.0"
   TWIGPAGE_DEV_HOST: "127.0.0.1"
   TEST_WORKERS: "2"
+  OSV_SCANNER_IMAGE: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
+  ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.34.0@sha256:7f345fd799c6c70a228d2e32e36cd5cf679fd622bc4431bc9cd8a8c02cda27c3
 
 jobs:
   check:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm install -g pnpm@$PNPM_VERSION
+          package-manager-cache: false
+      - run: npm install -g pnpm@$PNPM_VERSION # zizmor: ignore[adhoc-packages] one fixed version
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm check:modules
       - run: node tools/check-config-docs.mjs
       - run: node tools/check-web.mjs
       - run: pnpm check:neutrality
       - run: pnpm check:licences
 
+  # Known security issues in the packages of pnpm-lock.yaml, asked from two databases (the registry's and OSV), and the
+  # registry's signature of every package. Needs the lockfile only. An issue that does not concern Twigpage is listed
+  # with its reason, for both: `audit.ignore` in pnpm-workspace.yaml and `osv-scanner.toml` beside the lockfile.
+  # The last step reads the workflow files themselves for the usual mistakes.
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install -g pnpm@$PNPM_VERSION # zizmor: ignore[adhoc-packages] one fixed version
+      - run: pnpm audit
+      - run: pnpm audit signatures
+      - name: OSV
+        run: docker run --rm -v "$PWD:/src:ro" "$OSV_SCANNER_IMAGE" scan --lockfile /src/pnpm-lock.yaml
+      - name: Workflow files
+        run: docker run --rm -v "$PWD/.github:/src/.github:ro" "$ZIZMOR_IMAGE" --offline /src/.github/workflows
+
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm install -g pnpm@$PNPM_VERSION
+          package-manager-cache: false
+      - run: npm install -g pnpm@$PNPM_VERSION # zizmor: ignore[adhoc-packages] one fixed version
       - run: pnpm install --frozen-lockfile
       # PostgreSQL, storage and mail as in development, on the ports the tests expect.
       - run: docker compose -f deploy/dev.compose.yaml up -d
@@ -76,18 +114,40 @@ jobs:
             tests/e2e/test-results/
           retention-days: 7
 
+  # deploy/backup.sh and deploy/restore.sh for real, against installations of the image built from this commit
+  # (tests/backup): backup, damage, restore in place and on a new server, then compare.
+  backup:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install -g pnpm@$PNPM_VERSION # zizmor: ignore[adhoc-packages] one fixed version
+      - run: pnpm install --frozen-lockfile
+      - run: docker build --tag twigpage:test .
+      - run: BACKUP_TEST_IMAGE=twigpage:test tests/backup/run.sh
+
   # Pull requests prove that the image builds. The main branch publishes `edge`, a tag `v1.2.3` publishes `1.2.3` and
   # `latest`, to the registry of this repository.
   image:
     runs-on: ubuntu-24.04
-    needs: [check, test]
+    needs: [check, test, audit, backup]
     permissions:
       contents: read
+      # To publish the image to the registry of this repository.
       packages: write
     env:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Names
         id: names
         run: |
@@ -100,15 +160,23 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
+      # Values reach the scripts as variables, never as text inside them: the name of a tag is somebody's input.
       - name: Sign in to the registry
         if: github.event_name == 'push'
-        run: echo "${{ github.token }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       - name: Build
+        env:
+          VERSION: ${{ steps.names.outputs.version }}
+          TAGS: ${{ steps.names.outputs.tags }}
+          PUSH: ${{ github.event_name == 'push' && '--push' || '' }}
         run: |
           docker buildx create --use
+          # TAGS and PUSH are lists of options, so they are split into words on purpose.
           docker buildx build . \
-            --build-arg VERSION="${{ steps.names.outputs.version }}" \
+            --build-arg VERSION="$VERSION" \
             --build-arg REVISION="$GITHUB_SHA" \
             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            ${{ steps.names.outputs.tags }} \
-            ${{ github.event_name == 'push' && '--push' || '' }}
+            $TAGS \
+            $PUSH

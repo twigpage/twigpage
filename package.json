@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts --trace off",
     "check:licences": "node tools/check-licences.mjs",
+    "check:modules": "node tools/check-modules.mjs",
     "check:neutrality": "node tools/check-neutrality.mjs"
   },
   "devDependencies": {

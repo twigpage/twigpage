@@ -2,11 +2,15 @@ packages:
   - apps/*
   - packages/*
   - tests/*
+# Supply chain: a version is installed only a week after its release, and not if its publisher proves less about its
+# origin than for the version before. pnpm's defaults add: no install scripts (see allowBuilds), and nothing below a
+# direct dependency that comes from somewhere else than the registry.
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
 minimumReleaseAgeExclude:
-  - "@hocuspocus/common@4.11.0"
-  - "@hocuspocus/server@4.11.0"
-  - "@hocuspocus/provider@4.11.0"
-  - react-router@8.5.5
+  # The fix for GHSA-p9q2-3w37-w9wr and what it needs. Remove both once they are a week old.
+  - minimatch@11.0.25
+  - "@isaacs/nonrecursive-glob-match@1.1.13"
 # esbuild needs no install script when its platform package is installed; everything else is refused by default.
 allowBuilds:
   esbuild: false

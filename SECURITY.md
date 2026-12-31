@@ -25,6 +25,10 @@ Policy, protection against cross-site requests, origin check on WebSocket connec
 secrets read from files and stored encrypted, protection of server-side requests, and limits for uploads, document size and
 requests.
 
+The packages Twigpage is built from are checked against two databases of known security issues with every change and
+once a week, each one's signature of the registry is verified, and none is installed in its first week or may run a
+script at installation ([CONTRIBUTING.md](CONTRIBUTING.md), "How we work").
+
 ## Running it safely
 
 Twigpage had a general security review, but no penetration test, and no exhaustive manual testing. We suggest

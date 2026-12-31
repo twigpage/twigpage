@@ -82,6 +82,11 @@ First version:
   guide sends an address with a slash at its end on to the page and answers for a folder with the site's 404 page.
   Folders that removed files leave empty are removed from the target, so a site that is deleted with its files, or
   moved to another target, leaves nothing behind.
+- Scripts for backup and restore of the database and the files (`deploy/backup.sh`, `deploy/restore.sh`), also onto a
+  new server. **Update:** copy both scripts again. The older ones left the files out without saying so when
+  `BACKUP_DIR` or the folder given to `restore.sh` was an absolute path; `restore.sh` stopped on a new server before
+  the app started, and took a backup whose files were missing. A backup that failed now says so, and `restore.sh`
+  refuses it.
 - Optional traces and metrics for an OpenTelemetry collector.
 - Import from another wiki product.
 - Licence: GNU Affero General Public License, version 3. The sign-in page and the settings link the source code

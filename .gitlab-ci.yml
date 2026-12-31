@@ -11,6 +11,7 @@ variables:
   # Node with the browsers of @playwright/test. The version must match pnpm-lock.yaml.
   BROWSER_IMAGE: mcr.microsoft.com/playwright:v1.66.0-noble
   PNPM_VERSION: "12.29.0"
+  OSV_SCANNER_IMAGE: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
   PNPM_STORE: $CI_PROJECT_DIR/.pnpm-store
   # The tests reach every service on this host; see `.services`.
   TWIGPAGE_DEV_HOST: "127.0.0.1"
@@ -97,7 +98,9 @@ typecheck:
 lint:
   extends: .node
   stage: check
-  script: pnpm lint
+  script:
+    - pnpm lint
+    - pnpm check:modules
 
 docs:
   extends: .node
@@ -119,6 +122,26 @@ licences:
   extends: .node
   stage: check
   script: pnpm check:licences
+
+# Known security issues in the packages of pnpm-lock.yaml, asked from two databases (the registry's and OSV), and the
+# registry's signature of every package. Both jobs need the lockfile only and also run in scheduled pipelines, because
+# a new advisory can concern packages that nobody has touched. An issue that does not concern Twigpage is listed with
+# its reason, for both: `audit.ignore` in pnpm-workspace.yaml and `osv-scanner.toml` beside the lockfile.
+audit:
+  stage: check
+  image: $NODE_IMAGE
+  script:
+    - npm install -g pnpm@$PNPM_VERSION
+    - pnpm audit
+    - pnpm audit signatures
+
+osv:
+  stage: check
+  image:
+    name: $OSV_SCANNER_IMAGE
+    entrypoint: [""]
+  script:
+    - /osv-scanner scan --lockfile pnpm-lock.yaml
 
 # ---- test
 
@@ -200,7 +223,7 @@ e2e:
 # Every branch and merge request proves that the image builds; nothing is pushed.
 image-test:
   extends: .image
-  needs: [typecheck, lint, unit, chaos]
+  needs: [typecheck, lint, audit, osv, unit, chaos]
   variables:
     IMAGE_NAMES: $CI_REGISTRY_IMAGE:test
     PUSH: "false"
@@ -211,7 +234,7 @@ image-test:
 # Only the default branch and tags go to the project registry.
 image-publish:
   extends: .image
-  needs: [typecheck, lint, neutrality, licences, unit, chaos, e2e]
+  needs: [typecheck, lint, neutrality, licences, audit, osv, unit, chaos, e2e]
   variables:
     PUSH: "true"
   rules:
@@ -222,15 +245,13 @@ image-publish:
       variables:
         IMAGE_NAMES: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA,$CI_REGISTRY_IMAGE:edge
 
-# The image that the default branch published for this commit, as a complete installation: agents and people in real
-# browsers work for SOAK_MINUTES while the app, the database and the storage are killed or restarted (tests/soak).
-# Needs a runner that allows privileged services: the installation runs in a Docker daemon of its own, and the test stops
-# and starts its containers.
-soak:
+# For jobs that run the image that the default branch published for this commit as a complete installation, from a
+# pipeline schedule. Needs a runner that allows privileged services: the installation runs in a Docker daemon of its
+# own, and the tests stop and start its containers.
+.stack:
   extends: .node
   stage: long
   image: $BROWSER_IMAGE
-  timeout: 2h
   services:
     - name: docker:29.10.2-dind
       alias: twigpage-soak-host
@@ -241,12 +262,6 @@ soak:
     DOCKER_TLS_CERTDIR: ""
     DOCKER_CLI_SHA256: 6813af07af22b513006ef8c5a06ce9de8e19342274fdd300999ebd11ef5501d9
     COMPOSE_SHA256: cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359
-    SOAK_IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
-    SOAK_HOST: twigpage-soak-host
-    SOAK_OUT: $CI_PROJECT_DIR/test-results/soak
-    # Set these two in the pipeline schedule for a longer run or a slower runner, see tests/soak/README.md.
-    SOAK_MINUTES: "30"
-    SOAK_LIMITS_MS: ""
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
   before_script:
@@ -262,12 +277,35 @@ soak:
       chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
     - node tools/wait-for.mjs twigpage-soak-host:2375
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+# Agents and people in real browsers work for SOAK_MINUTES while the app, the database and the storage are killed or
+# restarted (tests/soak).
+soak:
+  extends: .stack
+  timeout: 2h
+  variables:
+    SOAK_IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    SOAK_HOST: twigpage-soak-host
+    SOAK_OUT: $CI_PROJECT_DIR/test-results/soak
+    # Set these two in the pipeline schedule for a longer run or a slower runner, see tests/soak/README.md.
+    SOAK_MINUTES: "30"
+    SOAK_LIMITS_MS: ""
   script:
     - SOAK_SELF="$(hostname -i | cut -d' ' -f1)" tests/soak/stack/run.sh --seed "$CI_PIPELINE_IID"
   artifacts:
     when: always
     expire_in: 2 weeks
     paths: [test-results/soak/]
+
+# deploy/backup.sh and deploy/restore.sh for real, against installations of the same image (tests/backup): backup,
+# damage, restore in place and on a new server, then compare.
+backup:
+  extends: .stack
+  timeout: 1h
+  variables:
+    BACKUP_TEST_IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+  script:
+    - tests/backup/run.sh
 
 # ---- long runs, from a pipeline schedule
 

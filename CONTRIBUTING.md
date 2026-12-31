@@ -17,8 +17,10 @@ data only.
 ```
 pnpm typecheck
 pnpm lint            # biome; `pnpm format` fixes it
+pnpm check:modules   # no module of the server imports from another module's folder
 pnpm vitest run      # all tests; --project server | packages | web for one part
 pnpm check:licences
+pnpm audit           # known security issues in the packages; `pnpm audit signatures` checks their signatures
 pnpm check:neutrality
 node tools/check-config-docs.mjs
 pnpm test:e2e        # browser tests, needs the built app and poppler-utils (pdftotext, pdftoppm) for the print tests
@@ -30,7 +32,9 @@ when they pass.
 ## How we work
 
 - Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first. Its rules apply to every change. The main ones:
-  - Modules use each other only through `src/core/services.ts`, `src/permissions` or events.
+  - A module of the server imports nothing from another module's folder. What it needs from another one comes
+    through `ctx` (the interfaces in `src/core/services.ts`) or through events; `src/core`, `src/db` and
+    `src/permissions` are shared by all.
   - Every function that works for a person takes an `Actor` and checks permissions through `src/permissions`. A page
     somebody may not see answers `not_found`; lists and counts never reveal it.
   - Changes run in `ctx.transaction`; content is only reachable through `ctx.docs`.
@@ -44,6 +48,12 @@ when they pass.
   neutrality check enforces this; the operator's own terms are given to it from outside, never written in the repository.
 - Dependencies: only permissive licences (MIT, ISC, BSD, Apache-2.0, 0BSD, CC0, BlueOak) or MPL-2.0. Use fixed versions.
   `tools/check-licences.mjs` lists the few exceptions with their reasons.
+- Packages are installed a week after their release at the earliest and without install scripts
+  (`pnpm-workspace.yaml`). CI asks two databases for known security issues in `pnpm-lock.yaml`, with every change and
+  every Monday. When it reports one, `pnpm audit --fix update` takes the fixed versions; a fix that is younger than a
+  week is named in `minimumReleaseAgeExclude` with its advisory until it is old enough. An issue that cannot concern
+  Twigpage is listed with the reason in both places (`audit.ignore` in `pnpm-workspace.yaml`, and `osv-scanner.toml`
+  beside the lockfile), never silenced another way.
 - Every new setting is added to `docs/configuration.md` (the docs check fails otherwise).
 - Changes that people or operators notice get a line in `CHANGELOG.md`.
 
