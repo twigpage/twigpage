@@ -174,6 +174,8 @@ export async function root(http: Api, ctx: AppContext): Promise<void> {
 
   if (config.WEB_ROOT) {
     const webRoot = resolve(config.WEB_ROOT)
+    // Only for `reply.sendFile`. With `serve: false` the plugin never lists the folder itself, which is why the known
+    // issues of its `glob` are listed as not concerning Twigpage (pnpm-workspace.yaml, osv-scanner.toml).
     await http.register(fastifyStatic, { root: webRoot, serve: false })
     http.get('/*', { schema: { hide: true } }, (request, reply) => serveWebApp(webRoot, request, reply))
   }

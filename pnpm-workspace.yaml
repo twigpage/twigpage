@@ -11,6 +11,14 @@ minimumReleaseAgeExclude:
   # The fix for GHSA-p9q2-3w37-w9wr and what it needs. Remove both once they are a week old.
   - minimatch@11.0.25
   - "@isaacs/nonrecursive-glob-match@1.1.13"
+# Known issues that cannot concern Twigpage, each with its reason. The same list is in osv-scanner.toml.
+audit:
+  ignore:
+    # glob, reached only through @fastify/static, which calls it only when it serves a folder itself without a
+    # wildcard route. Twigpage registers the plugin with `serve: false` (apps/server/src/web/index.ts), so glob never
+    # runs. The plugin's current version does not take the fixed glob 15. Remove both with the plugin's next version.
+    - GHSA-ph72-6qx5-m2gq
+    - GHSA-w4g8-mp59-hhc3
 # esbuild needs no install script when its platform package is installed; everything else is refused by default.
 allowBuilds:
   esbuild: false

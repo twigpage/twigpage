@@ -1,0 +1,15 @@
+# Known issues that cannot concern Twigpage, each with its reason. The same list is in pnpm-workspace.yaml
+# (audit.ignore). After the date an entry no longer counts, so that somebody looks at it again.
+
+# glob is reached only through @fastify/static, which calls it only when it serves a folder itself without a wildcard
+# route. Twigpage registers the plugin with `serve: false` (apps/server/src/web/index.ts), so glob never runs. The
+# plugin's current version does not take the fixed glob 15. Remove both entries with the plugin's next version.
+[[IgnoredVulns]]
+id = "GHSA-ph72-6qx5-m2gq"
+effectiveUntil = 2027-03-31
+reason = "glob is never called: @fastify/static is registered with serve: false"
+
+[[IgnoredVulns]]
+id = "GHSA-w4g8-mp59-hhc3"
+effectiveUntil = 2027-03-31
+reason = "glob is never called: @fastify/static is registered with serve: false"
