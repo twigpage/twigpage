@@ -10,15 +10,15 @@ import {
   ViewConfig,
   type ViewType,
 } from '@twigpage/schema/api'
+import { leftovers, todayIn } from '@twigpage/schema/values'
 import { sql } from 'kysely'
 import type { z } from 'zod'
 import { badRequest, conflict, notFound } from '../core/errors.ts'
 import { newId } from '../core/ids.ts'
 import type { Tx } from '../core/transaction.ts'
 import type { Db } from '../db/index.ts'
-import { todayIn } from './dates.ts'
 import { type Env, fieldOf } from './fields.ts'
-import { compileFilter, leftovers } from './filter.ts'
+import { compileFilter } from './filter.ts'
 import { holdSchema, lockSchema } from './locks.ts'
 import { loadSchema, type Prop, type Schema } from './model.ts'
 import { positionAfter } from './positions.ts'

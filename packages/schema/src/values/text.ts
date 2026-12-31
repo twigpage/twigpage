@@ -80,3 +80,23 @@ export const validEmail = (text: string): boolean =>
 export const MAX_PHONE = 50
 export const validPhone = (text: string): boolean =>
   text.length <= MAX_PHONE && /^\+?[0-9 ()./-]+$/.test(text) && (text.match(/\d/g)?.length ?? 0) >= 3
+
+/** The first `max` characters. Never ends with half of an emoji, which cannot be stored. */
+export const cut = (text: string, max: number): string =>
+  text.length > max ? text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : text
+
+/** Option names are at most this long; longer text is cut before it is compared or stored. */
+export const MAX_OPTION_NAME = 200
+
+/**
+ * The option a typed or pasted name means: the one with exactly that name, else the first whose name differs only in
+ * case. Spaces around the name do not count.
+ */
+export function optionNamed<T extends { name: string }>(options: readonly T[], name: string): T | undefined {
+  const clean = cut(name.trim(), MAX_OPTION_NAME)
+  if (clean === '') return undefined
+  const lower = clean.toLowerCase()
+  return (
+    options.find((option) => option.name === clean) ?? options.find((option) => option.name.toLowerCase() === lower)
+  )
+}

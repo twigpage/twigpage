@@ -1,5 +1,6 @@
 import type { ImportResult, PropertyDefinition, PropertyValue } from '@twigpage/schema/api'
 import { decodeCsv } from '@twigpage/schema/csv'
+import { cut } from '@twigpage/schema/values'
 import { sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
 import type { AppContext } from '../core/context.ts'
@@ -13,7 +14,7 @@ import { parseImport, readCsv } from './csv.ts'
 import { lockSchema } from './locks.ts'
 import { isReadOnly, loadSchema, type Prop } from './model.ts'
 import { createProperty, requireDatabase } from './properties.ts'
-import { cut, MAX_TITLE } from './values.ts'
+import { MAX_TITLE } from './values.ts'
 
 type Imported = Omit<ImportResult, 'encoding'>
 

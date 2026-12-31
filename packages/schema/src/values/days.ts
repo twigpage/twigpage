@@ -1,5 +1,5 @@
-import type { DATE_RANGES } from '@twigpage/schema/api'
-import { validDatePoint } from '@twigpage/schema/values'
+import type { DATE_RANGES } from '../api/databases.ts'
+import { validDatePoint } from './dates.ts'
 
 /**
  * Dates in filters. Everything works on calendar days in the time zone of the request: a value with a time counts on
@@ -18,7 +18,7 @@ export function todayIn(timeZone: string, now = new Date()): string {
   return dayIn(now, timeZone)
 }
 
-export function dayIn(instant: Date, timeZone: string): string {
+function dayIn(instant: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -29,14 +29,14 @@ export function dayIn(instant: Date, timeZone: string): string {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-export function addDays(day: string, days: number): string {
+function addDays(day: string, days: number): string {
   const date = fromDay(day)
   date.setUTCDate(date.getUTCDate() + days)
   return toDay(date)
 }
 
 /** Adds months and keeps the day where possible: 31 January + 1 month = 28 or 29 February. */
-export function addMonths(day: string, months: number): string {
+function addMonths(day: string, months: number): string {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number]
   const index = y * 12 + (m - 1) + months
   const year = Math.floor(index / 12)
@@ -45,7 +45,7 @@ export function addMonths(day: string, months: number): string {
   return `${year}-${pad(month)}-${pad(Math.min(d, last))}`
 }
 
-export function startOfWeek(day: string): string {
+function startOfWeek(day: string): string {
   const weekday = (fromDay(day).getUTCDay() + 6) % 7
   return addDays(day, -weekday)
 }
@@ -101,6 +101,9 @@ export function resolveDay(value: string, today: string, timeZone: string): stri
   if (!point.ok) return null
   return point.hasTime ? dayIn(new Date(value), timeZone) : value
 }
+
+/** Whether a filter takes the text as a day. Today and the time zone change which day it is, never whether it is one. */
+export const isDayValue = (value: string): boolean => resolveDay(value, '2000-01-01', 'UTC') !== null
 
 export type DateRange = (typeof DATE_RANGES)[number]
 

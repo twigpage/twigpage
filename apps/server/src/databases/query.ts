@@ -9,6 +9,7 @@ import {
   STATUS_GROUPS,
   ViewConfig,
 } from '@twigpage/schema/api'
+import { leftovers, todayIn } from '@twigpage/schema/values'
 import { type RawBuilder, sql } from 'kysely'
 import type { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
@@ -16,9 +17,8 @@ import { badRequest, notFound } from '../core/errors.ts'
 import { sha256 } from '../core/ids.ts'
 import type { Db } from '../db/index.ts'
 import { requirePage, visible } from '../permissions/index.ts'
-import { todayIn } from './dates.ts'
 import { type Env, type Field, fieldOf, jsonExpr, optionsOf } from './fields.ts'
-import { compileFilter, leftovers, type Mode } from './filter.ts'
+import { compileFilter, type Mode } from './filter.ts'
 import { linkedPages } from './links.ts'
 import { inverseOf, loadSchema, parentRelation, type Schema, type Storage, storageOf } from './model.ts'
 import { aggregateExpr, groupKeys, type SortKey, sortKey } from './sorting.ts'

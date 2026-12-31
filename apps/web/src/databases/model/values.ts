@@ -14,6 +14,7 @@ import {
 import { splitList } from '@twigpage/schema/csv'
 import {
   localInstant,
+  optionNamed,
   parseBoolean,
   parseDate,
   parseNumber,
@@ -286,10 +287,7 @@ export function changeFromText(
   }
 }
 
-export const findOption = (prop: Property, name: string): SelectOption | undefined => {
-  const lower = name.trim().toLowerCase()
-  return optionsOf(prop).find((o) => o.name.toLowerCase() === lower)
-}
+export const findOption = (prop: Property, name: string): SelectOption | undefined => optionNamed(optionsOf(prop), name)
 
 /** Merges changes of the same row, so a pasted range becomes one request per row. */
 export function mergeChanges(a: ChangeProperties, b: ChangeProperties): ChangeProperties {

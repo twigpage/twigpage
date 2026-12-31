@@ -48,8 +48,10 @@ First version:
   switches to it; only the tab that is open shows its menu. A date pasted into a cell is read by the rules of an
   import, with times in one's own time zone: seconds stay, `Jänner` and `Maerz` are months, and an impossible time or
   day such as `23:59:60` or 30 February is left out instead of refused by the server. A pasted name in quotes, such as
-  `"Red, dark"`, is one option, person or page, as in a conversion. Agents get the filter operators of a property in
-  the order of the menu.
+  `"Red, dark"`, is one option, person or page, as in a conversion; a pasted name that matches an option exactly takes
+  that option before one that differs only in case. Agents get the filter operators of a property in the order of the
+  menu. A filter that only one person sees leaves out a condition the server would refuse, such as a day that does not
+  exist, instead of failing as a whole.
 - Full-text search in German and English; exact hits come before similar titles. A question whose words are not all
   on any page finds the pages with the words that say most, marked "Not all words found" with the missing words. Links
   to pages show in snippets as "↗" and the title, if the reader may see that page; a code is marked only where it is

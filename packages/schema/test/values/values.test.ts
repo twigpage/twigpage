@@ -8,6 +8,7 @@ import {
   localDateTime,
   OPERATORS,
   operatorsOf,
+  optionNamed,
   parseBoolean,
   parseDate,
   parseNumber,
@@ -251,5 +252,25 @@ describe('kinds and filter operators', () => {
     const date = operatorsOf({ type: 'date', config: { withTime: false, withEnd: false } })
     expect(date.slice(-DATE_ALIASES.length)).toEqual(DATE_ALIASES)
     expect(date[0]).toBe('on')
+  })
+})
+
+describe('options by name', () => {
+  const options = [
+    { id: 'red1', name: 'Red' },
+    { id: 'red2', name: 'red' },
+    { id: 'long', name: 'x'.repeat(200) },
+  ]
+
+  it('prefers the exact name, then the first that differs only in case', () => {
+    expect(optionNamed(options, 'red')?.id).toBe('red2')
+    expect(optionNamed(options, ' Red ')?.id).toBe('red1')
+    expect(optionNamed(options, 'RED')?.id).toBe('red1')
+    expect(optionNamed(options, 'Blue')).toBeUndefined()
+    expect(optionNamed(options, '  ')).toBeUndefined()
+  })
+
+  it('cuts names to the longest an option can have, as a conversion does', () => {
+    expect(optionNamed(options, 'x'.repeat(250))?.id).toBe('long')
   })
 })

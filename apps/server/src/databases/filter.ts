@@ -1,8 +1,15 @@
-import { DATE_RANGES, type Filter, type FilterCondition, STATUS_GROUPS } from '@twigpage/schema/api'
-import { GROUP_OPERATORS, operatorsOf } from '@twigpage/schema/values'
+import type { Filter, FilterCondition } from '@twigpage/schema/api'
+import {
+  type DateRange,
+  idProblem,
+  missingValue,
+  operatorsOf,
+  rangeOf,
+  resolveDay,
+  valueProblem,
+} from '@twigpage/schema/values'
 import { type RawBuilder, sql } from 'kysely'
 import { badRequest } from '../core/errors.ts'
-import { type DateRange, RELATIVE_DAYS, rangeOf, resolveDay } from './dates.ts'
 import {
   arrayExpr,
   checkboxExpr,
@@ -17,7 +24,6 @@ import {
   textExpr,
   userExpr,
 } from './fields.ts'
-import { isUuid } from './values.ts'
 
 /**
  * Filter trees become parameterised SQL. Semantics, which `test/databases/reference.ts` repeats in JavaScript:
@@ -37,7 +43,7 @@ import { isUuid } from './values.ts'
  * Conditions on fields that do not exist (any more), or that do not fit the type, are refused in `strict` mode and left
  * out otherwise, so that a saved view survives the deletion or conversion of a property. Options, people and pages that
  * cannot exist are refused in `strict` mode as well: a name instead of an id would silently find nothing. A view whose
- * option was deleted still works, and can still be changed: see `leftovers`.
+ * option was deleted still works, and can still be changed: see `leftovers` in `@twigpage/schema/values`.
  */
 
 type Sql = RawBuilder<unknown>
@@ -47,13 +53,6 @@ const MAX_DEPTH = 8
 const MAX_CONDITIONS = 300
 
 class Skip extends Error {}
-
-/** The values in a saved filter. They were right once, so `strict` mode does not refuse them. */
-export function leftovers(filter: Filter | null | undefined): ReadonlySet<string> {
-  if (!filter) return new Set()
-  if (filter.kind === 'condition') return new Set([filter.value].flat().filter((value) => typeof value === 'string'))
-  return new Set(filter.items.flatMap((item) => [...leftovers(item)]))
-}
 
 export function compileFilter(
   filter: Filter | null | undefined,
@@ -87,32 +86,14 @@ export function compileFilter(
   return walk(filter, 0)
 }
 
-const missing = (value: FilterCondition['value']) =>
-  value === null || value === '' || (Array.isArray(value) && value.length === 0)
-
-const NEEDS_NO_VALUE = new Set(['is_empty', 'is_not_empty'])
-
-const named = (options: readonly { id: string; name: string }[]) =>
-  options.map((option) => `${option.name} (${option.id})`).join(', ') || 'none'
-
 /** Refuses ids that cannot be right. */
 function checkValues(c: FilterCondition, env: Env, saved: ReadonlySet<string>): void {
   const field = fieldOf(env.schema, env.schema.databaseId, c.field)
-  if (!field || GROUP_OPERATORS.includes(c.operator)) return
-  const wrong = (right: (value: string) => boolean) =>
-    [c.value].flat().find((value) => typeof value === 'string' && value !== '' && !right(value) && !saved.has(value))
-  if (field.kind === 'option' || field.kind === 'options') {
-    const options = optionsOf(field)
-    const value = wrong((id) => options.some((option) => option.id === id))
-    if (value !== undefined) throw new Skip(`${field.name}: "${value}" is no option id. Options: ${named(options)}.`)
-  }
-  if (field.kind === 'people' || field.kind === 'user') {
-    const value = wrong((id) => id === 'me' || isUuid(id))
-    if (value !== undefined) throw new Skip(`${field.name}: "${value}" is not the id of a person and not "me".`)
-  }
-  if (field.kind === 'relation') {
-    const value = wrong(isUuid)
-    if (value !== undefined) throw new Skip(`${field.name}: "${value}" is not the id of a page.`)
+  if (!field) return
+  for (const value of [c.value].flat()) {
+    if (typeof value !== 'string' || saved.has(value)) continue
+    const problem = idProblem(field.prop?.def ?? null, c, value)
+    if (problem) throw new Skip(`${field.name}: ${problem}`)
   }
 }
 
@@ -126,7 +107,9 @@ function condition(c: FilterCondition, env: Env, a: string): Sql | null {
     )
   if (c.operator === 'is_empty') return emptyExpr(env, a, field)
   if (c.operator === 'is_not_empty') return sql`not ${emptyExpr(env, a, field)}`
-  if (!NEEDS_NO_VALUE.has(c.operator) && missing(c.value)) return null
+  if (missingValue(c)) return null
+  const problem = valueProblem(field.prop?.def ?? null, c)
+  if (problem) throw new Skip(`${field.name}: ${problem}`)
   switch (field.kind) {
     case 'text':
       return textCondition(c, a, field)
@@ -142,33 +125,23 @@ function condition(c: FilterCondition, env: Env, a: string): Sql | null {
     case 'user':
       return userCondition(c, env, a, field)
     case 'checkbox': {
-      if (typeof c.value !== 'boolean') throw new Skip(`${field.name}: expected true or false.`)
       const checked = checkboxExpr(a, field)
       return c.operator === 'equals' ? sql`${checked} = ${c.value}` : sql`${checked} <> ${c.value}`
     }
     case 'date':
       return dateCondition(c, env, a, field)
     case 'files':
-      throw new Skip(`${field.name}: files can only be checked for being empty.`)
+      return null
   }
 }
 
-const text = (c: FilterCondition, f: Field): string => {
-  if (typeof c.value !== 'string')
-    throw new Skip(
-      `${f.name}: ${c.operator} takes one value as text.${f.kind === 'text' ? '' : ' Use any_of or none_of for several.'}`,
-    )
-  return c.value
-}
-const strings = (c: FilterCondition, f: Field): string[] => {
-  if (typeof c.value === 'string') return [c.value]
-  if (!Array.isArray(c.value)) throw new Skip(`${f.name}: expected a list.`)
-  return c.value
-}
+// The values were checked with `valueProblem` before these are called.
+const text = (c: FilterCondition): string => c.value as string
+const strings = (c: FilterCondition): string[] => [c.value as string | string[]].flat()
 const escapeLike = (value: string) => value.replaceAll(/[\\%_]/g, (ch) => `\\${ch}`)
 
 function textCondition(c: FilterCondition, a: string, f: Field): Sql {
-  const v = text(c, f)
+  const v = text(c)
   const x = sql`lower(${textExpr(a, f)})`
   const nonEmpty = sql`coalesce(${textExpr(a, f)}, '') <> ''`
   const equals = sql`(${nonEmpty} and ${x} = lower(${v}))`
@@ -203,10 +176,10 @@ const COMPARE: Record<string, string> = {
 }
 
 function numberCondition(c: FilterCondition, env: Env, a: string, f: Field): Sql {
-  if (typeof c.value !== 'number' || !Number.isFinite(c.value)) throw new Skip(`${f.name}: expected a number.`)
+  const value = c.value as number
   const x = numberExpr(env, a, f)
-  if (c.operator === 'not_equals') return sql`(${x} is null or ${x} <> ${c.value})`
-  return sql`coalesce(${x} ${sql.raw(COMPARE[c.operator]!)} ${c.value}::float8, false)`
+  if (c.operator === 'not_equals') return sql`(${x} is null or ${x} <> ${value})`
+  return sql`coalesce(${x} ${sql.raw(COMPARE[c.operator]!)} ${value}::float8, false)`
 }
 
 function optionCondition(c: FilterCondition, a: string, f: Field): Sql {
@@ -214,17 +187,15 @@ function optionCondition(c: FilterCondition, a: string, f: Field): Sql {
   const has = (ids: string[]) => sql`coalesce(${x} = any(${ids}::text[]), false)`
   switch (c.operator) {
     case 'equals':
-      return has([text(c, f)])
+      return has([text(c)])
     case 'not_equals':
-      return sql`not ${has([text(c, f)])}`
+      return sql`not ${has([text(c)])}`
     case 'any_of':
-      return has(strings(c, f))
+      return has(strings(c))
     case 'none_of':
-      return sql`not ${has(strings(c, f))}`
+      return sql`not ${has(strings(c))}`
     default: {
-      const groups = strings(c, f)
-      if (groups.some((g) => !STATUS_GROUPS.includes(g as never)))
-        throw new Skip(`${f.name}: unknown status group. Groups: ${STATUS_GROUPS.join(', ')}.`)
+      const groups = strings(c)
       const ids = optionsOf(f)
         .filter((option) => 'group' in option && groups.includes(option.group as string))
         .map((option) => option.id)
@@ -239,7 +210,7 @@ const withMe = (env: Env, f: Field, values: string[]): string[] =>
     : values
 
 function listCondition(c: FilterCondition, env: Env, a: string, f: Field): Sql {
-  const values = withMe(env, f, strings(c, f))
+  const values = withMe(env, f, strings(c))
   // `me` of the system: nothing can match.
   const stored = f.kind === 'options' || f.kind === 'people'
   const arr = arrayExpr(env, a, f)
@@ -267,7 +238,7 @@ function listCondition(c: FilterCondition, env: Env, a: string, f: Field): Sql {
 }
 
 function userCondition(c: FilterCondition, env: Env, a: string, f: Field): Sql {
-  const values = withMe(env, f, c.operator === 'equals' || c.operator === 'not_equals' ? [text(c, f)] : strings(c, f))
+  const values = withMe(env, f, c.operator === 'equals' || c.operator === 'not_equals' ? [text(c)] : strings(c))
   const has = sql`coalesce(${userExpr(a, f)} = any(${values}::text[]), false)`
   return c.operator === 'equals' || c.operator === 'any_of' ? has : sql`not ${has}`
 }
@@ -275,16 +246,10 @@ function userCondition(c: FilterCondition, env: Env, a: string, f: Field): Sql {
 function dateCondition(c: FilterCondition, env: Env, a: string, f: Field): Sql {
   const day = dayExpr(env, a, f)
   if (c.operator === 'within') {
-    if (typeof c.value !== 'string' || !DATE_RANGES.includes(c.value as DateRange))
-      throw new Skip(`${f.name}: within takes one of ${DATE_RANGES.join(', ')}.`)
     const [from, to] = rangeOf(c.value as DateRange, env.today)
     return sql`coalesce(${day} between ${from}::date and ${to}::date, false)`
   }
-  const resolved = typeof c.value === 'string' ? resolveDay(c.value, env.today, env.timeZone) : null
-  if (!resolved)
-    throw new Skip(
-      `${f.name}: expected a date such as 2030-01-31 or a relative one: ${RELATIVE_DAYS.join(', ')}, or +3d, -2w, +1m, -1y.${c.value !== null && DATE_RANGES.includes(c.value as DateRange) ? ' Ranges need the operator within.' : ''}`,
-    )
+  const resolved = resolveDay(c.value as string, env.today, env.timeZone)
   if (c.operator === 'not_equals') return sql`(${day} is null or ${day} <> ${resolved}::date)`
   if (c.operator === 'ends_on_or_after') return sql`coalesce(${lastDayExpr(env, a, f)} >= ${resolved}::date, false)`
   return sql`coalesce(${day} ${sql.raw(COMPARE[c.operator]!)} ${resolved}::date, false)`

@@ -1,6 +1,7 @@
-import { DateValue, Id, type PropertyValue } from '@twigpage/schema/api'
+import { DateValue, type PropertyValue } from '@twigpage/schema/api'
 import {
   compareDates,
+  isUuid,
   MAX_EMAIL,
   MAX_PHONE,
   MAX_URL,
@@ -16,10 +17,6 @@ import type { Prop } from './model.ts'
 export const MAX_TEXT = 10_000
 export const MAX_TITLE = 2000
 export const MAX_LIST = 1000
-
-/** The first `max` characters. Never ends with half of an emoji, which cannot be stored. */
-export const cut = (text: string, max: number): string =>
-  text.length > max ? text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : text
 
 const refuse = (prop: Prop, message: string) =>
   badRequest(`${prop.name}: ${message}`, { property: prop.id, type: prop.def.type })
@@ -42,8 +39,6 @@ export function stringList(prop: Prop, value: unknown, check?: (item: string) =>
   }
   return out
 }
-
-export const isUuid = (value: string): boolean => Id.safeParse(value).success
 
 /**
  * Checks and normalises a value that a client wants to store. Returns null for "empty". References to people, files

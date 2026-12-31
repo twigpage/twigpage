@@ -7,8 +7,7 @@ import type {
   Property,
   Sort,
 } from '@twigpage/schema/api'
-import { DATE_RANGES } from '@twigpage/schema/api'
-import { DATE_ALIASES, kindOf, operatorsOf } from '@twigpage/schema/values'
+import { DATE_ALIASES, idProblem, kindOf, leftovers, operatorsOf, valueProblem } from '@twigpage/schema/values'
 
 /** The operators a filter menu offers for a field: those the server takes, without other names for the same. */
 export function operatorsFor(prop: Property | null): readonly FilterOperator[] {
@@ -181,9 +180,6 @@ export function valuesForNewRow(filter: Filter | null, props: readonly Property[
   return change
 }
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const DAY = /^(\d{4}-\d\d-\d\d.*|[+-]\d{1,4}[dwmy]|today|yesterday|tomorrow|(start|end)_of_(week|month|year))$/i
-
 const propOf = (field: string, props: readonly Property[]): Property | null | undefined =>
   field === 'title' ? null : props.find((prop) => prop.id === field)
 
@@ -196,49 +192,14 @@ function fittingCondition(
   const prop = propOf(c.field, props)
   if (prop === undefined) return null
   // Other names of date operators are not in the menu, but the server takes them.
-  if (!operatorsOf(prop).includes(c.operator)) return null
-  const kind = kindOf(prop)
+  if (!operatorsOf(prop).includes(c.operator) || valueProblem(prop, c)) return null
+  // Ids that cannot be right are dropped one by one; the others still filter.
+  const right = (id: string) => saved.has(id) || !idProblem(prop, c, id)
   const { value } = c
-  if (!needsValue(c.operator) || value === null || value === '' || (Array.isArray(value) && !value.length)) return c
-  const only = (right: (id: string) => boolean): FilterCondition | null => {
-    if (typeof value === 'string') return right(value) ? c : null
-    if (!Array.isArray(value)) return null
-    const left = value.filter(right)
-    return left.length === value.length ? c : left.length ? { ...c, value: left } : null
-  }
-  const when = (right: boolean) => (right ? c : null)
-  if (c.operator === 'in_group' || c.operator === 'not_in_group') return only(() => true)
-  switch (kind) {
-    case 'text':
-      return when(typeof value === 'string')
-    case 'number':
-      return when(typeof value === 'number')
-    case 'checkbox':
-      return when(typeof value === 'boolean')
-    case 'date':
-      if (typeof value !== 'string') return null
-      return when(c.operator === 'within' ? DATE_RANGES.some((range) => range === value) : DAY.test(value))
-    case 'option':
-    case 'options': {
-      const options = prop && 'options' in prop.config ? prop.config.options : []
-      return only((id) => saved.has(id) || options.some((option) => option.id === id))
-    }
-    case 'people':
-    case 'user':
-      return only((id) => id === 'me' || UUID.test(id) || saved.has(id))
-    case 'relation':
-      return only((id) => UUID.test(id) || saved.has(id))
-    case 'list':
-      return only(() => true)
-    case 'files':
-      return null
-  }
-}
-
-const valuesOf = (filter: Filter | null): string[] => {
-  if (!filter) return []
-  if (filter.kind !== 'condition') return filter.items.flatMap(valuesOf)
-  return [filter.value].flat().filter((value) => typeof value === 'string')
+  if (typeof value === 'string') return right(value) ? c : null
+  if (!Array.isArray(value)) return c
+  const left = value.filter(right)
+  return left.length === value.length ? c : left.length ? { ...c, value: left } : null
 }
 
 /**
@@ -247,7 +208,7 @@ const valuesOf = (filter: Filter | null): string[] => {
  * the filter of the view itself, whose values the server accepts. The same object comes back if everything fits.
  */
 export function fittingFilter(filter: Filter, props: readonly Property[], saved: Filter | null): Filter | null {
-  const known = new Set(valuesOf(saved))
+  const known = leftovers(saved)
   const walk = (node: Filter): Filter | null => {
     if (node.kind === 'condition') return fittingCondition(node, props, known)
     const items = node.items.map(walk)

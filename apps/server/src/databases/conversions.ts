@@ -1,9 +1,19 @@
 import type { PropertyDefinition, SelectOption, StatusOption } from '@twigpage/schema/api'
 import { splitList } from '@twigpage/schema/csv'
-import { parseBoolean, parseDate, parseNumber, parseUrl, validEmail, validPhone } from '@twigpage/schema/values'
+import {
+  cut,
+  MAX_OPTION_NAME,
+  optionNamed,
+  parseBoolean,
+  parseDate,
+  parseNumber,
+  parseUrl,
+  validEmail,
+  validPhone,
+} from '@twigpage/schema/values'
 import { shortId } from '../core/ids.ts'
 import type { Prop } from './model.ts'
-import { cut, MAX_LIST, MAX_TEXT, sameValue } from './values.ts'
+import { MAX_LIST, MAX_TEXT, sameValue } from './values.ts'
 
 /**
  * Changing the type or settings of a property. Every value is converted in JavaScript, so that the preview and the
@@ -105,10 +115,10 @@ export class OptionSet {
     return option.id
   }
   byName(name: string): string | null {
-    const clean = cut(name.trim(), 200)
+    const same = optionNamed(this.list, name)
+    if (same) return same.id
+    const clean = cut(name.trim(), MAX_OPTION_NAME)
     if (clean === '') return null
-    const same = this.list.find((option) => option.name === clean)?.id ?? this.#byName.get(clean.toLowerCase())
-    if (same) return same
     if (this.list.length >= 1000) return null
     let id = shortId()
     while (this.has(id)) id = shortId()

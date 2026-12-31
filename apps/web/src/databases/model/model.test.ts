@@ -242,6 +242,15 @@ describe('filters', () => {
       expect(fittingFilter(on('due1', 'equals', value), [due], null)).not.toBeNull()
     expect(fittingFilter(on('due1', 'equals', 'soon'), [due], null)).toBeNull()
     expect(fittingFilter(on('due1', 'within', 'this_week'), [due], null)).not.toBeNull()
+    // The same values as the server: no impossible days, no times without a zone, spaces around relative days.
+    for (const value of ['2030-02-30', '2030-01-31x', '2030-01-31T10:00:00', '0999-01-01'])
+      expect(fittingFilter(on('due1', 'equals', value), [due], null)).toBeNull()
+    expect(fittingFilter(on('due1', 'equals', ' today'), [due], null)).not.toBeNull()
+    const person = prop({ id: 'pe01', type: 'person', config: { single: false, notify: true } })
+    const odd = '0193a5b2-0000-0000-0000-000000000000'
+    expect(fittingFilter(on('pe01', 'any_of', ['me', odd]), [person], null)).toEqual(on('pe01', 'any_of', ['me']))
+    expect(fittingFilter(on('st01', 'equals', ['done']), [status], null)).toBeNull()
+    expect(fittingFilter(on('st01', 'in_group', ['later']), [status], null)).toBeNull()
 
     const sorts = [{ field: 'title', direction: 'asc' as const }]
     expect(fittingSorts(sorts, [])).toBe(sorts)
