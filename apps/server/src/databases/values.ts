@@ -1,6 +1,4 @@
 import { DateValue, Id, type PropertyValue } from '@twigpage/schema/api'
-import { badRequest } from '../core/errors.ts'
-import type { Prop } from './model.ts'
 import {
   compareDates,
   MAX_EMAIL,
@@ -10,7 +8,9 @@ import {
   validEmail,
   validPhone,
   validUrl,
-} from './parse.ts'
+} from '@twigpage/schema/values'
+import { badRequest } from '../core/errors.ts'
+import type { Prop } from './model.ts'
 
 /** Longer texts belong into the page body. */
 export const MAX_TEXT = 10_000

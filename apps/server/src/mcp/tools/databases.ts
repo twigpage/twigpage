@@ -8,8 +8,8 @@ import {
   type QueryResult,
   type RowResult,
 } from '@twigpage/schema/api'
+import { operatorsOf } from '@twigpage/schema/values'
 import { z } from 'zod'
-import { operatorsOf } from '../../databases/filter.ts'
 import { type Session, ToolError } from '../api.ts'
 import { pageId, type Tool, tool } from '../define.ts'
 import { describeProperty, pageLine, type Refs, readable } from '../format.ts'

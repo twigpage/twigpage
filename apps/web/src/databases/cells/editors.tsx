@@ -18,6 +18,7 @@ import {
 import { DatePicker, TimeInput } from '@mantine/dates'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ChangeProperties, DateValue, Property, PropertyDefinition, Row, SelectOption } from '@twigpage/schema/api'
+import { localDateTime, parseNumber, parseUrl, validEmail, validPhone } from '@twigpage/schema/values'
 import { Check, FileText, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import { type ReactNode, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,7 +40,6 @@ import { dbApi } from '../api.ts'
 import { createRow, dbKeys, notifyRefused, updateDatabaseCache } from '../data.ts'
 import { dayOfPoint } from '../model/dates.ts'
 import type { Commit } from '../model/grid-keys.ts'
-import { localDateTime, parseNumber, parseUrl, validEmail, validPhone } from '../model/parse.ts'
 import {
   applyChange,
   asDate,

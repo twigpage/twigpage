@@ -1,7 +1,7 @@
 import { FILTER_OPERATORS, type Filter, type FilterCondition, type Property, type Row } from '@twigpage/schema/api'
+import { operatorsOf } from '@twigpage/schema/values'
 import fc from 'fast-check'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { operatorsFor } from '../../src/databases/filter.ts'
 import { matches, type RefContext } from './reference.ts'
 import { type DbTest, dbTest, option } from './support.ts'
 
@@ -203,21 +203,6 @@ describe('filters against the reference', () => {
   }
 
   const fields = () => [null, ...properties]
-  const operatorsOf = (property: Property | null): string[] => {
-    const type = property?.type ?? 'text'
-    const kind =
-      type === 'url'
-        ? 'text'
-        : type === 'select' || type === 'status'
-          ? 'option'
-          : type === 'multi_select'
-            ? 'options'
-            : type === 'person'
-              ? 'people'
-              : type
-    return operatorsFor(kind as never).filter((op) => (op !== 'in_group' && op !== 'not_in_group') || type === 'status')
-  }
-
   async function check(filter: Filter, timeZone: string) {
     const ctx: RefContext = { properties, me: t.owner.id, timeZone, now: new Date() }
     const expected = rows

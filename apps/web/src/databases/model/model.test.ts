@@ -18,7 +18,6 @@ import {
   valuesForNewRow,
 } from './filters.ts'
 import { afterEdit, gridKey, rangeOf } from './grid-keys.ts'
-import { parseBoolean, parseDate, parseNumber, parseUrl } from './parse.ts'
 import { applyChange, changeFromText, formatNumber, textOf } from './values.ts'
 
 const prop = (p: Partial<Property> & Pick<Property, 'type'> & { config?: unknown }): Property =>
@@ -51,39 +50,6 @@ const lookup = {
   page: (t: string) => (t === 'Alpha' ? 'p-a' : null),
 }
 
-describe('parsing typed values', () => {
-  it('reads numbers in German and English notation', () => {
-    expect(parseNumber('1,5')).toBe(1.5)
-    expect(parseNumber('1.234,56')).toBe(1234.56)
-    expect(parseNumber('1,234.56')).toBe(1234.56)
-    expect(parseNumber('1.234.567')).toBe(1234567)
-    expect(parseNumber('-3 €')).toBe(-3)
-    expect(parseNumber('12 %')).toBe(12)
-    expect(parseNumber('1.23.4')).toBeNull()
-    expect(parseNumber('abc')).toBeNull()
-  })
-
-  it('reads dates, date times and ranges', () => {
-    expect(parseDate('2030-01-31')?.value).toEqual({ start: '2030-01-31', end: null })
-    expect(parseDate('31.01.2030')?.value.start).toBe('2030-01-31')
-    expect(parseDate('31 January 2030')?.value.start).toBe('2030-01-31')
-    expect(parseDate('2030-01-01 → 2030-01-05')?.value).toEqual({ start: '2030-01-01', end: '2030-01-05' })
-    expect(parseDate('2030-01-05 - 2030-01-01')).toBeNull()
-    expect(parseDate('31.02.2030')).toBeNull()
-    const withTime = parseDate('2030-01-31T10:00:00Z')
-    expect(withTime?.hasTime).toBe(true)
-    expect(parseDate('31.01.2030 14:30')?.value.start).toMatch(/^2030-01-31T14:30:00[+-]\d{2}:\d{2}$/)
-  })
-
-  it('reads booleans and links', () => {
-    expect(parseBoolean('Ja')).toBe(true)
-    expect(parseBoolean('no')).toBe(false)
-    expect(parseBoolean('maybe')).toBeNull()
-    expect(parseUrl('example.com/a')).toBe('https://example.com/a')
-    expect(parseUrl('javascript:alert(1)')).toBeNull()
-  })
-})
-
 describe('values', () => {
   it('formats numbers by their setting', () => {
     expect(formatNumber(1234.5, { format: 'plain', decimals: null }, 'en')).toBe('1,234.5')
@@ -99,6 +65,8 @@ describe('values', () => {
     })
     expect(changeFromText('Unknown', status, null, lookup)).toEqual({ kind: 'skip' })
     expect(changeFromText('Red, Green', tags, [], lookup)).toEqual({ kind: 'options', names: ['Green'] })
+    // Names in quotes may hold a comma, as when the server converts text.
+    expect(changeFromText('"Red, dark", Blue', tags, [], lookup)).toEqual({ kind: 'options', names: ['Red, dark'] })
     expect(changeFromText('red; blue', tags, ['aaaa'], lookup)).toEqual({
       kind: 'change',
       change: { add: { tag1: ['bbbb'] }, remove: {} },

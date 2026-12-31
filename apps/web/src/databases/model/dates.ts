@@ -1,9 +1,11 @@
 import type { DateValue, Property } from '@twigpage/schema/api'
-import { instant, localDateTime, pad } from './parse.ts'
+import { localDateTime, localInstant } from '@twigpage/schema/values'
 import { asDate, type CellValue } from './values.ts'
 
 /** Calendar days as `YYYY-MM-DD` in the browser's time zone. Weeks start on Monday. */
 export type Day = string
+
+const pad = (n: number): string => String(n).padStart(2, '0')
 
 export const dayOf = (date: Date): Day => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 export const toDate = (day: Day): Date => {
@@ -54,7 +56,7 @@ export function monthGrid(month: Day): Day[][] {
 }
 
 /** The day a stored point falls on, where the person is. */
-export const dayOfPoint = (point: string): Day => (point.length === 10 ? point : dayOf(new Date(instant(point))))
+export const dayOfPoint = (point: string): Day => (point.length === 10 ? point : dayOf(new Date(localInstant(point))))
 
 export interface Span {
   start: Day
@@ -78,7 +80,7 @@ export function spanOf(values: Record<string, CellValue>, dateField: string, end
 /** Moves a stored date by whole days and keeps its time of day. */
 export function shiftPoint(point: string, days: number): string {
   if (point.length === 10) return addDays(point, days)
-  const date = new Date(instant(point))
+  const date = new Date(localInstant(point))
   date.setDate(date.getDate() + days)
   return localDateTime(dayOf(date), date.getHours(), date.getMinutes())
 }

@@ -1,5 +1,5 @@
 import type { DATE_RANGES } from '@twigpage/schema/api'
-import { validDatePoint } from './parse.ts'
+import { validDatePoint } from '@twigpage/schema/values'
 
 /**
  * Dates in filters. Everything works on calendar days in the time zone of the request: a value with a time counts on

@@ -11,7 +11,7 @@ import {
   type Sort,
   STATUS_GROUPS,
 } from '@twigpage/schema/api'
-import { kindOf } from '../databases/fields.ts'
+import { kindOf } from '@twigpage/schema/values'
 import { type Session, ToolError } from './api.ts'
 import { onlyId } from './define.ts'
 

@@ -8,7 +8,8 @@
     "./editor": "./src/editor/index.ts",
     "./api": "./src/api/index.ts",
     "./markdown": "./src/markdown/index.ts",
-    "./csv": "./src/csv/index.ts"
+    "./csv": "./src/csv/index.ts",
+    "./values": "./src/values/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

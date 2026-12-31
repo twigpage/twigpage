@@ -1,46 +1,6 @@
 import type { Database, Property, Row } from '@twigpage/schema/api'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { parseDate, parseNumber } from '../../src/databases/parse.ts'
 import { type DbTest, dbTest, option } from './support.ts'
-
-describe('reading typed text', () => {
-  it.each([
-    ['1,5', 1.5],
-    ['1.5', 1.5],
-    ['1.234,56', 1234.56],
-    ['1,234.56', 1234.56],
-    ['1.234.567', 1234567],
-    ['1,234,567', 1234567],
-    ['-3', -3],
-    ['12 %', 12],
-    ['€ 1.000,50', 1000.5],
-    ["1'000", 1000],
-    ['1e3', 1000],
-    ['abc', null],
-    ['1,2,3', null],
-    ['', null],
-  ])('number %s', (text, expected) => expect(parseNumber(text)).toBe(expected))
-
-  it.each([
-    ['2030-01-31', '2030-01-31'],
-    ['31.01.2030', '2030-01-31'],
-    ['31.1.30', '2030-01-31'],
-    ['1/31/2030', '2030-01-31'],
-    ['31/1/2030', '2030-01-31'],
-    ['31 January 2030', '2030-01-31'],
-    ['31. März 2030', '2030-03-31'],
-    ['March 31, 2030', '2030-03-31'],
-    ['31.01.2030 14:30', '2030-01-31T14:30:00Z'],
-    ['2030-01-31T14:30+01:00', '2030-01-31T14:30+01:00'],
-    ['30.02.2030', null],
-    ['tomorrow', null],
-  ])('date %s', (text, expected) => expect(parseDate(text)?.value.start ?? null).toBe(expected))
-
-  it('reads ranges', () => {
-    expect(parseDate('01.01.2030 → 05.01.2030')?.value).toEqual({ start: '2030-01-01', end: '2030-01-05' })
-    expect(parseDate('2030-01-05 - 2030-01-01')).toBeNull()
-  })
-})
 
 describe('changing property types', () => {
   let t: DbTest

@@ -1,4 +1,5 @@
-import { type PropertyDefinition, type RollupFunction, type SelectOption, STATUS_GROUPS } from '@twigpage/schema/api'
+import { type SelectOption, STATUS_GROUPS } from '@twigpage/schema/api'
+import { type Kind, kindOf, ROLLUP_KIND } from '@twigpage/schema/values'
 import { type RawBuilder, sql } from 'kysely'
 import type { Actor } from '../core/actor.ts'
 import { alias, linkedIdsJson, linkedPages } from './links.ts'
@@ -18,9 +19,6 @@ export interface Env {
   today: string
 }
 
-export type Kind =
-  'text' | 'number' | 'option' | 'options' | 'people' | 'user' | 'files' | 'checkbox' | 'date' | 'relation' | 'list'
-
 export interface Field {
   id: string
   name: string
@@ -32,63 +30,6 @@ export interface Field {
 
 type Sql = RawBuilder<unknown>
 export const ICU = sql.raw('"und-x-icu"')
-
-const ROLLUP_KIND: Record<RollupFunction, Kind> = {
-  show_original: 'list',
-  show_unique: 'list',
-  count: 'number',
-  count_values: 'number',
-  count_unique: 'number',
-  count_empty: 'number',
-  percent_empty: 'number',
-  percent_not_empty: 'number',
-  checked: 'number',
-  unchecked: 'number',
-  percent_checked: 'number',
-  sum: 'number',
-  average: 'number',
-  median: 'number',
-  min: 'number',
-  max: 'number',
-  range: 'number',
-  earliest: 'date',
-  latest: 'date',
-}
-
-export function kindOf(def: PropertyDefinition): Kind {
-  switch (def.type) {
-    case 'text':
-    case 'url':
-    case 'email':
-    case 'phone':
-      return 'text'
-    case 'number':
-    case 'unique_id':
-      return 'number'
-    case 'select':
-    case 'status':
-      return 'option'
-    case 'multi_select':
-      return 'options'
-    case 'person':
-      return 'people'
-    case 'created_by':
-    case 'edited_by':
-      return 'user'
-    case 'files':
-      return 'files'
-    case 'checkbox':
-      return 'checkbox'
-    case 'date':
-    case 'created_time':
-    case 'edited_time':
-      return 'date'
-    case 'relation':
-      return 'relation'
-    case 'rollup':
-      return ROLLUP_KIND[def.config.function]
-  }
-}
 
 /** The field of a database, or null if it does not exist or is deleted. */
 export function fieldOf(schema: Schema, databaseId: string, id: string): Field | null {

@@ -1,10 +1,5 @@
-import {
-  DATE_RANGES,
-  type Filter,
-  type FilterCondition,
-  type PropertyDefinition,
-  STATUS_GROUPS,
-} from '@twigpage/schema/api'
+import { DATE_RANGES, type Filter, type FilterCondition, STATUS_GROUPS } from '@twigpage/schema/api'
+import { GROUP_OPERATORS, operatorsOf } from '@twigpage/schema/values'
 import { type RawBuilder, sql } from 'kysely'
 import { badRequest } from '../core/errors.ts'
 import { type DateRange, RELATIVE_DAYS, rangeOf, resolveDay } from './dates.ts'
@@ -16,8 +11,6 @@ import {
   emptyExpr,
   type Field,
   fieldOf,
-  type Kind,
-  kindOf,
   lastDayExpr,
   numberExpr,
   optionsOf,
@@ -49,42 +42,6 @@ import { isUuid } from './values.ts'
 
 type Sql = RawBuilder<unknown>
 export type Mode = 'strict' | 'lenient'
-
-const OPERATORS: Record<Kind, readonly string[]> = {
-  text: ['equals', 'not_equals', 'contains', 'not_contains', 'starts_with', 'ends_with', 'is_empty', 'is_not_empty'],
-  number: ['equals', 'not_equals', 'greater', 'greater_or_equal', 'less', 'less_or_equal', 'is_empty', 'is_not_empty'],
-  option: ['equals', 'not_equals', 'any_of', 'none_of', 'in_group', 'not_in_group', 'is_empty', 'is_not_empty'],
-  options: ['contains', 'not_contains', 'any_of', 'none_of', 'all_of', 'is_empty', 'is_not_empty'],
-  people: ['contains', 'not_contains', 'any_of', 'none_of', 'all_of', 'is_empty', 'is_not_empty'],
-  relation: ['contains', 'not_contains', 'any_of', 'none_of', 'all_of', 'is_empty', 'is_not_empty'],
-  list: ['contains', 'not_contains', 'any_of', 'none_of', 'is_empty', 'is_not_empty'],
-  user: ['equals', 'not_equals', 'any_of', 'none_of', 'is_empty', 'is_not_empty'],
-  files: ['is_empty', 'is_not_empty'],
-  checkbox: ['equals', 'not_equals'],
-  date: [
-    'equals',
-    'not_equals',
-    'on',
-    'before',
-    'after',
-    'on_or_before',
-    'on_or_after',
-    'greater',
-    'greater_or_equal',
-    'less',
-    'less_or_equal',
-    'within',
-    'ends_on_or_after',
-    'is_empty',
-    'is_not_empty',
-  ],
-}
-export const operatorsFor = (kind: Kind): readonly string[] => OPERATORS[kind]
-
-const GROUP_OPERATORS: readonly string[] = ['in_group', 'not_in_group']
-/** The operators for a property, or for the title if there is none. */
-export const operatorsOf = (def: PropertyDefinition | null): readonly string[] =>
-  OPERATORS[def ? kindOf(def) : 'text'].filter((name) => def?.type === 'status' || !GROUP_OPERATORS.includes(name))
 
 const MAX_DEPTH = 8
 const MAX_CONDITIONS = 300

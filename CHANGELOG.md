@@ -45,7 +45,11 @@ First version:
   keep their columns when they are empty, unless empty groups are hidden. In a table, columns for dates and people
   start wide enough for a range of two dates and for two names; a cell that cannot show all of its value shows it
   when the mouse rests on it, and chips that do not fit fade out at the edge. A click on the tab of another view
-  switches to it; only the tab that is open shows its menu.
+  switches to it; only the tab that is open shows its menu. A date pasted into a cell is read by the rules of an
+  import, with times in one's own time zone: seconds stay, `Jänner` and `Maerz` are months, and an impossible time or
+  day such as `23:59:60` or 30 February is left out instead of refused by the server. A pasted name in quotes, such as
+  `"Red, dark"`, is one option, person or page, as in a conversion. Agents get the filter operators of a property in
+  the order of the menu.
 - Full-text search in German and English; exact hits come before similar titles. A question whose words are not all
   on any page finds the pages with the words that say most, marked "Not all words found" with the missing words. Links
   to pages show in snippets as "↗" and the title, if the reader may see that page; a code is marked only where it is

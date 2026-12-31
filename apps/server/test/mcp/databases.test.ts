@@ -144,7 +144,7 @@ describe('filters with names', () => {
   })
 
   it('refuses operators and dates that do not fit and says which do', async () => {
-    expect(await refused('Status', 'contains', 'Open')).toContain('Possible: equals, not_equals, any_of, none_of')
+    expect(await refused('Status', 'contains', 'Open')).toContain('Possible: any_of, none_of, equals, not_equals')
     expect(await refused('Area', 'in_group', 'done')).not.toMatch(/Possible: .*in_group/)
     expect(await refused('Day', 'within', 'next_month')).toMatch(/this_week, .*next_30d/)
     expect(await refused('Day', 'before', 'next friday')).toMatch(/2030-01-31 .*start_of_week/)
@@ -163,8 +163,8 @@ describe('filters with names', () => {
 describe('what a database tells about itself', () => {
   it('lists the operators per property and what dates take', async () => {
     const text = await mcp.ok('get_database', { databaseId: tasks.id })
-    expect(text).toMatch(/- Status: equals, not_equals, any_of, none_of, in_group/)
-    expect(text).toMatch(/- Tags, People, Project: contains, not_contains/)
+    expect(text).toMatch(/- Status: any_of, none_of, equals, not_equals, in_group/)
+    expect(text).toMatch(/- Tags, People, Project: any_of, none_of, all_of, contains, not_contains/)
     expect(text).toMatch(/- Day \(id \w+, date\); day only, no time/)
     expect(text).toMatch(/- Time .*day with time.*\[start, end\]/)
   })

@@ -5,6 +5,7 @@ import {
   type RollupFunction,
   type UpdateProperty,
 } from '@twigpage/schema/api'
+import type { Kind } from '@twigpage/schema/values'
 import { sql } from 'kysely'
 import type { z } from 'zod'
 import type { Actor } from '../core/actor.ts'
@@ -16,7 +17,7 @@ import type { Db } from '../db/index.ts'
 import { requirePage, visible } from '../permissions/index.ts'
 import { writeLog } from './change.ts'
 import { asText, type ConversionPlan, convert, type Lookup, type SourceRow } from './conversions.ts'
-import { type Field, fieldOf, type Kind } from './fields.ts'
+import { type Field, fieldOf } from './fields.ts'
 import { storedLinks } from './links.ts'
 import { lockSchema, lockSchemas } from './locks.ts'
 import { inverseOf, loadSchema, type Prop, type Schema, type Storage, storageOf, toProp } from './model.ts'

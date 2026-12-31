@@ -1,8 +1,8 @@
 import type { PropertyDefinition, SelectOption, StatusOption } from '@twigpage/schema/api'
 import { splitList } from '@twigpage/schema/csv'
+import { parseBoolean, parseDate, parseNumber, parseUrl, validEmail, validPhone } from '@twigpage/schema/values'
 import { shortId } from '../core/ids.ts'
 import type { Prop } from './model.ts'
-import { parseBoolean, parseDate, parseNumber, parseUrl, validEmail, validPhone } from './parse.ts'
 import { cut, MAX_LIST, MAX_TEXT, sameValue } from './values.ts'
 
 /**

@@ -14,6 +14,7 @@ import { useMediaQuery } from '@mantine/hooks'
 import { useQueryClient } from '@tanstack/react-query'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
 import { AGGREGATES, type Aggregate, type ChangeProperties, type Property, type Row } from '@twigpage/schema/api'
+import { kindOf } from '@twigpage/schema/values'
 import { ChevronDown, ChevronRight, EyeOff, Maximize2, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -38,7 +39,7 @@ import {
   renameRow,
 } from '../data.ts'
 import { parseTsv, pasteTargets, toTsv } from '../model/clipboard.ts'
-import { kindOf, valuesForNewRow } from '../model/filters.ts'
+import { valuesForNewRow } from '../model/filters.ts'
 import { afterEdit, type Commit, clampState, type GridState, gridKey, rangeOf } from '../model/grid-keys.ts'
 import {
   type CellValue,

@@ -6,7 +6,7 @@ Read this before you change something. What the product does and why is in `docs
 
 | Package | Content |
 |---|---|
-| `packages/schema` | `./editor`: block types. `./api`: zod types of the HTTP API. `./markdown`: blocks to Markdown and back. `./csv`: reading and writing CSV files. Used by everything else |
+| `packages/schema` | `./editor`: block types. `./api`: zod types of the HTTP API. `./markdown`: blocks to Markdown and back. `./csv`: reading and writing CSV files. `./values`: reading typed values, checking stored ones, the kind and filter operators of each property type, for server and browser alike. Used by everything else |
 | `packages/publisher` | Blocks to static HTML, site structure, upload. Knows nothing about the server |
 | `packages/importers` | One folder per source product. Knows nothing about the server |
 | `apps/server` | One process: HTTP API, live editing, jobs, MCP |

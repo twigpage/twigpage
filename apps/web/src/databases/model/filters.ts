@@ -5,98 +5,15 @@ import type {
   FilterGroup,
   FilterOperator,
   Property,
-  PropertyType,
-  RollupFunction,
   Sort,
 } from '@twigpage/schema/api'
 import { DATE_RANGES } from '@twigpage/schema/api'
+import { DATE_ALIASES, kindOf, operatorsOf } from '@twigpage/schema/values'
 
-/**
- * Filters as the server understands them (`apps/server/src/databases/filter.ts`): every field has a kind, and every
- * kind a list of operators. The editor offers only what fits, so a saved filter is never refused.
- */
-export type FieldKind =
-  'text' | 'number' | 'option' | 'options' | 'people' | 'user' | 'files' | 'checkbox' | 'date' | 'relation' | 'list'
-
-const ROLLUP_NUMBER: RollupFunction[] = [
-  'count',
-  'count_values',
-  'count_unique',
-  'count_empty',
-  'percent_empty',
-  'percent_not_empty',
-  'checked',
-  'unchecked',
-  'percent_checked',
-  'sum',
-  'average',
-  'median',
-  'min',
-  'max',
-  'range',
-]
-
-const KIND: Record<Exclude<PropertyType, 'rollup'>, FieldKind> = {
-  text: 'text',
-  url: 'text',
-  email: 'text',
-  phone: 'text',
-  number: 'number',
-  unique_id: 'number',
-  select: 'option',
-  status: 'option',
-  multi_select: 'options',
-  person: 'people',
-  created_by: 'user',
-  edited_by: 'user',
-  files: 'files',
-  checkbox: 'checkbox',
-  date: 'date',
-  created_time: 'date',
-  edited_time: 'date',
-  relation: 'relation',
-}
-
-export function kindOf(prop: Property | null): FieldKind {
-  if (!prop) return 'text'
-  if (prop.type === 'rollup') {
-    const fn = prop.config.function
-    if (ROLLUP_NUMBER.includes(fn)) return 'number'
-    return fn === 'earliest' || fn === 'latest' ? 'date' : 'list'
-  }
-  return KIND[prop.type]
-}
-
-export const OPERATORS: Record<FieldKind, readonly FilterOperator[]> = {
-  text: ['contains', 'not_contains', 'equals', 'not_equals', 'starts_with', 'ends_with', 'is_empty', 'is_not_empty'],
-  number: ['equals', 'not_equals', 'greater', 'greater_or_equal', 'less', 'less_or_equal', 'is_empty', 'is_not_empty'],
-  option: ['any_of', 'none_of', 'equals', 'not_equals', 'in_group', 'not_in_group', 'is_empty', 'is_not_empty'],
-  options: ['any_of', 'none_of', 'all_of', 'contains', 'not_contains', 'is_empty', 'is_not_empty'],
-  people: ['any_of', 'none_of', 'all_of', 'contains', 'not_contains', 'is_empty', 'is_not_empty'],
-  relation: ['any_of', 'none_of', 'all_of', 'contains', 'not_contains', 'is_empty', 'is_not_empty'],
-  list: ['contains', 'not_contains', 'any_of', 'none_of', 'is_empty', 'is_not_empty'],
-  user: ['any_of', 'none_of', 'equals', 'not_equals', 'is_empty', 'is_not_empty'],
-  files: ['is_not_empty', 'is_empty'],
-  checkbox: ['equals', 'not_equals'],
-  date: [
-    'on',
-    'before',
-    'after',
-    'on_or_before',
-    'on_or_after',
-    'within',
-    'ends_on_or_after',
-    'not_equals',
-    'is_empty',
-    'is_not_empty',
-  ],
-}
-
-/** Status groups only make sense for status properties. */
+/** The operators a filter menu offers for a field: those the server takes, without other names for the same. */
 export function operatorsFor(prop: Property | null): readonly FilterOperator[] {
-  const ops = OPERATORS[kindOf(prop)]
-  if (prop?.type !== 'status') return ops.filter((op) => op !== 'in_group' && op !== 'not_in_group')
-  return ops
+  const ops = operatorsOf(prop)
+  return kindOf(prop) === 'date' ? ops.filter((op) => !DATE_ALIASES.includes(op)) : ops
 }
 
 const NO_VALUE: FilterOperator[] = ['is_empty', 'is_not_empty']
@@ -264,8 +181,6 @@ export function valuesForNewRow(filter: Filter | null, props: readonly Property[
   return change
 }
 
-/** Callers of the API may write these for dates too. */
-const DATE_OPERATORS: readonly FilterOperator[] = ['equals', 'greater', 'greater_or_equal', 'less', 'less_or_equal']
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const DAY = /^(\d{4}-\d\d-\d\d.*|[+-]\d{1,4}[dwmy]|today|yesterday|tomorrow|(start|end)_of_(week|month|year))$/i
 
@@ -280,8 +195,9 @@ function fittingCondition(
 ): FilterCondition | null {
   const prop = propOf(c.field, props)
   if (prop === undefined) return null
+  // Other names of date operators are not in the menu, but the server takes them.
+  if (!operatorsOf(prop).includes(c.operator)) return null
   const kind = kindOf(prop)
-  if (!operatorsFor(prop).includes(c.operator) && !(kind === 'date' && DATE_OPERATORS.includes(c.operator))) return null
   const { value } = c
   if (!needsValue(c.operator) || value === null || value === '' || (Array.isArray(value) && !value.length)) return c
   const only = (right: (id: string) => boolean): FilterCondition | null => {

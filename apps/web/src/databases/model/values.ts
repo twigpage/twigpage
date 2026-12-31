@@ -11,7 +11,16 @@ import {
   SET_TYPES,
   type SelectOption,
 } from '@twigpage/schema/api'
-import { instant, parseBoolean, parseDate, parseNumber, parseUrl, validEmail, validPhone } from './parse.ts'
+import { splitList } from '@twigpage/schema/csv'
+import {
+  localInstant,
+  parseBoolean,
+  parseDate,
+  parseNumber,
+  parseUrl,
+  validEmail,
+  validPhone,
+} from '@twigpage/schema/values'
 
 export type Refs = Pick<QueryResult, 'pages' | 'users' | 'files'>
 export const emptyRefs = (): Refs => ({ pages: {}, users: {}, files: {} })
@@ -91,7 +100,7 @@ function formatBytes(value: number, language: string): string {
 const hasTime = (point: string) => point.length > 10
 
 export function formatDatePoint(point: string, language: string, withTime = hasTime(point)): string {
-  const date = new Date(instant(point))
+  const date = new Date(localInstant(point))
   if (Number.isNaN(date.getTime())) return point
   return new Intl.DateTimeFormat(language, {
     dateStyle: 'medium',
@@ -189,12 +198,6 @@ export type PasteResult =
   /** Option names that do not exist yet; the caller creates them and parses again. */
   | { kind: 'options'; names: string[] }
 
-const splitList = (text: string) =>
-  text
-    .split(/[,;\n]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-
 function setChange(prop: Property, current: CellValue, next: string[]): ChangeProperties {
   const before = new Set(asList(current))
   const after = new Set(next)
@@ -243,7 +246,7 @@ export function changeFromText(
       return b === null ? { kind: 'skip' } : { kind: 'change', change: set(prop, b) }
     }
     case 'date': {
-      const date = parseDate(value)
+      const date = parseDate(value, 'local')
       return date ? { kind: 'change', change: set(prop, date.value) } : { kind: 'skip' }
     }
     case 'select':

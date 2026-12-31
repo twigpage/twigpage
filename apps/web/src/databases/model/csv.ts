@@ -1,6 +1,6 @@
 import type { CreateProperty, SelectOption } from '@twigpage/schema/api'
 import { CSV_LIMITS, decodeCsv, parseCsv, splitList } from '@twigpage/schema/csv'
-import { parseBoolean, parseDate, parseNumber, parseUrl, validEmail, validPhone } from './parse.ts'
+import { parseBoolean, parseDate, parseNumber, parseUrl, validEmail, validPhone } from '@twigpage/schema/values'
 import { newOptionId } from './values.ts'
 
 export interface CsvFile {
@@ -49,7 +49,7 @@ export function guessType(values: string[]): Omit<CreateProperty, 'name'> {
   const all = (test: (v: string) => boolean) => values.every(test)
   if (all((v) => parseBoolean(v) !== null && !/^\d+$/.test(v) && v !== '-') || all((v) => /^(true|false)$/i.test(v)))
     return { type: 'checkbox', config: {} }
-  const dates = values.map(parseDate)
+  const dates = values.map((v) => parseDate(v))
   if (dates.every(Boolean))
     return {
       type: 'date',
