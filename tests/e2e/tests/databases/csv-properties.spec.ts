@@ -15,14 +15,19 @@ const CSV = [
 /** Opens the tree menu of a page. Focus shows the row's buttons, like hovering, but stays while the tree loads. */
 async function openPageMenu(page: Page, pageId: string) {
   const row = page.locator(`[data-testid="tree-item"][data-node-id="${pageId}"]`)
+  // Says so if the page is not in the tree at all.
+  await expect(row).toBeVisible()
   // After many other tests the sidebar is still loading spaces above the row: the row then moves out of sight, and
   // a menu that is already open is hidden with it. So the menu is opened until it stays.
+  // Every step has its own short limit. The button exists only while its row has the focus or the pointer, and a
+  // click on a button that is hidden again waits: without a limit it waited until the time of the test was over,
+  // nothing was tried again, and the failure did not say where it stood.
   await expect(async () => {
     await page.keyboard.press('Escape')
-    await row.focus()
-    await row.getByTestId('tree-item-menu').click()
+    await row.focus({ timeout: 2000 })
+    await row.getByTestId('tree-item-menu').click({ timeout: 2000 })
     await expect(page.getByTestId('tree-add-database')).toBeVisible({ timeout: 1500 })
-  }).toPass()
+  }).toPass({ timeout: 30_000 })
 }
 
 test('creates a database from a CSV file with fitting property types', async ({ as }) => {
@@ -41,7 +46,7 @@ test('creates a database from a CSV file with fitting property types', async ({ 
   })
   // Creating, importing and opening take a while on a busy machine. Nothing below reads the page before the app has
   // left the parent, and nothing is read only once that may still be on its way.
-  await page.waitForURL((url) => !url.pathname.endsWith(parent.id))
+  await page.waitForURL((url) => !url.pathname.endsWith(parent.id), { timeout: 30_000 })
   await expect(page.getByTestId('database')).toBeVisible()
   await expect(page.getByTestId('row')).toHaveCount(4, { timeout: 30_000 })
   const id = shownPageId(page)
