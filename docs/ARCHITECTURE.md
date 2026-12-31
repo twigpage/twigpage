@@ -40,6 +40,13 @@ Packages export TypeScript source. The server is bundled with esbuild, the web a
 - **Structural changes of the tree** (create, move, delete, restore, purge) take `pg_advisory_xact_lock` with the key
   in `core/locks.ts`, so loops and wrong access roots cannot arise from simultaneous moves. The order in which
   transactions take this lock and others is written there; keep to it, or two of them can wait for each other.
+  It is one lock for the whole installation on purpose: pages move between spaces and access is inherited along the
+  tree, so a lock for each space would need a second order for moves across spaces and for changes of access. Reading,
+  writing text and changing values never take it; only structural changes queue. Measured on a development machine:
+  about 45 new pages a second one after another and about 70 a second with 32 requests at once. The longest holder is
+  a CSV import, which is one transaction: the largest one allowed (10,000 rows) kept a new page elsewhere waiting for
+  4 seconds, 5,000 rows for 2 seconds; an import of pages takes the lock for each page on its own. Narrow the lock
+  only when an installation shows this queue in practice.
 - **Content** is only reachable through `ctx.docs`: nothing else reads or writes the stored document
   (`page_docs.state`). Other modules read from that table only whether and when a document changed (`revision`,
   `updated_at`), and `search` keeps the search columns of the next point.
